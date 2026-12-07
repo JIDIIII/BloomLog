@@ -1,0 +1,17 @@
+@inherits LayoutComponentBase
+
+<div class="site-shell">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+        <a class="brand" href="/" aria-label="BloomLog home"><span class="brand-mark" aria-hidden="true">✿</span><span>Bloom<span class="brand-log">Log</span></span></a>
+        <NavMenu />
+    </header>
+    <main id="main-content" class="site-main">
+        @Body
+    </main>
+    <footer class="site-footer"><a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">✿</span><span>Bloom<span class="brand-log">Log</span></span></a><p>A gentle place for the things you want to remember.</p><span>Private by default · Made to grow with you</span></footer>
+</div>
+<div id="blazor-error-ui" data-nosnippet>
+    Something went wrong. <a href="." class="reload">Reload the page</a>
+    <span class="dismiss">×</span>
+</div>

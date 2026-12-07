@@ -1,0 +1,21 @@
+<nav class="primary-nav" aria-label="Main navigation">
+    <AuthorizeView>
+        <Authorized>
+            <NavLink href="/dashboard" Match="NavLinkMatch.All">Dashboard</NavLink>
+            <NavLink href="/journal">My Journal</NavLink>
+            <NavLink href="/garden">My Garden</NavLink>
+            <NavLink href="/community">Community</NavLink>
+            <NavLink href="/Account/Manage" class="nav-profile">@context.User.Identity?.Name</NavLink>
+            <form action="/Account/Logout" method="post" class="logout-form">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="" />
+                <button class="nav-signout" type="submit">Sign out</button>
+            </form>
+        </Authorized>
+        <NotAuthorized>
+            <NavLink href="/community">Community</NavLink>
+            <NavLink href="/Account/Login">Sign in</NavLink>
+            <a class="button button-small button-primary" href="/Account/Register">Get started <span aria-hidden="true">→</span></a>
+        </NotAuthorized>
+    </AuthorizeView>
+</nav>

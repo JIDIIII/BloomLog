@@ -1,0 +1,37 @@
+@page "/"
+
+<PageTitle>BloomLog · Let your memories grow</PageTitle>
+
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow">A journal for the things you love</p>
+        <h1>Keep the moments.<br /><em>Watch them grow.</em></h1>
+        <p class="hero-lede">Books finished, films felt, little days remembered. Give every experience a place to take root.</p>
+        <div class="hero-actions">
+            <AuthorizeView>
+                <Authorized><a class="button button-primary" href="/dashboard">Visit your garden <span aria-hidden="true">→</span></a></Authorized>
+                <NotAuthorized>
+                    <a class="button button-primary" href="/Account/Register">Start your journal <span aria-hidden="true">→</span></a>
+                    <a class="button button-quiet" href="/Account/Login">I have an account</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+        <p class="privacy-note"><span aria-hidden="true">✳</span> Your entries start private. Sharing is always your choice.</p>
+    </div>
+    <div class="hero-garden" aria-label="An illustration of a small garden growing from journal entries" role="img">
+        <div class="sun-orbit"></div>
+        <div class="garden-label label-one"><span>little joys</span><i></i></div>
+        <div class="garden-label label-two"><span>new chapters</span><i></i></div>
+        <div class="garden-plant plant-back"><b>✿</b></div>
+        <div class="garden-plant plant-middle"><b>❧</b></div>
+        <div class="garden-plant plant-front"><b>☘</b></div>
+        <div class="garden-soil"></div>
+        <span class="hero-spark spark-one">✧</span><span class="hero-spark spark-two">✦</span>
+    </div>
+</section>
+
+<section class="value-strip" aria-label="How BloomLog works">
+    <div><span class="step-number">01</span><h2>Write it down</h2><p>Keep a few words or the whole story.</p></div>
+    <div><span class="step-number">02</span><h2>Choose what to share</h2><p>Private by default, public when you decide.</p></div>
+    <div><span class="step-number">03</span><h2>See it take root</h2><p>Every entry grows one plant in your garden.</p></div>
+</section>

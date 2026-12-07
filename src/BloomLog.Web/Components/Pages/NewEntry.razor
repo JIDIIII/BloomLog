@@ -1,0 +1,41 @@
+@page "/journal/new"
+@attribute [Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@inject JournalService Journal
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>New entry · BloomLog</PageTitle>
+
+<a class="back-link" href="/journal">← Back to my journal</a>
+<section class="form-page">
+    <p class="eyebrow">A moment worth keeping</p><h1>New journal entry</h1>
+    <p class="muted">Start private. You can share with other BloomLog members whenever you’re ready.</p>
+    @if (!string.IsNullOrWhiteSpace(message)) { <div class="form-alert" role="alert">@message</div> }
+    <EditForm Model="Input" method="post" OnValidSubmit="Save" FormName="new-entry" class="form-stack">
+        <DataAnnotationsValidator /><ValidationSummary class="validation-summary" role="alert" />
+        <div class="field"><label for="entry-title">Title</label><InputText @bind-Value="Input.Title" id="entry-title" class="text-input" maxlength="120" aria-required="true" /><ValidationMessage For="() => Input.Title" /></div>
+        <div class="field"><label for="entry-body">Your notes</label><InputTextArea @bind-Value="Input.Body" id="entry-body" class="text-input textarea-input" maxlength="10000" rows="10" aria-required="true" /><small>Plain text only. Your journal is a space for your own words.</small><ValidationMessage For="() => Input.Body" /></div>
+        <div class="form-row">
+            <div class="field"><label for="entry-category">Category</label><InputSelect @bind-Value="Input.Category" id="entry-category" class="select-input">@foreach (var category in PlantRegistry.Categories) { <option value="@category">@PlantRegistry.For(category).Label</option> }</InputSelect><ValidationMessage For="() => Input.Category" /></div>
+            <div class="field"><label for="entry-visibility">Visibility</label><InputSelect @bind-Value="Input.Visibility" id="entry-visibility" class="select-input"><option value="Private">Private · only you</option><option value="Public">Public · BloomLog members</option></InputSelect><small>Public entries and their plants appear in Community and your member profile.</small><ValidationMessage For="() => Input.Visibility" /></div>
+        </div>
+        <div class="form-actions"><a class="button button-quiet" href="/journal">Cancel</a><button class="button button-primary" type="submit">Save entry <span aria-hidden="true">→</span></button></div>
+    </EditForm>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "new-entry")] private EntryFormModel Input { get; set; } = default!;
+    private string? message;
+    protected override void OnInitialized() => Input ??= new();
+    private async Task Save()
+    {
+        var result = await Journal.CreateAsync(Input);
+        if (result.Status == MutationStatus.Success && result.EntryId is Guid id)
+        {
+            RedirectManager.RedirectTo($"/entries/{id}");
+            return;
+        }
+        message = "Please check the entry details and try again.";
+    }
+}

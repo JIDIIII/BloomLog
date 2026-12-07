@@ -1,0 +1,68 @@
+@page "/entries/{Id:guid}/edit"
+@attribute [Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@inject JournalService Journal
+@inject NavigationManager Navigation
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Edit entry · BloomLog</PageTitle>
+
+@if (!loaded)
+{
+    <p class="muted" role="status">Opening entry…</p>
+}
+else
+{
+    <a class="back-link" href="/entries/@Id">← Cancel and return</a>
+    <section class="form-page">
+        <p class="eyebrow">Keep the details current</p><h1>Edit entry</h1>
+        <p class="muted">Your plant follows the category. Editing words won’t add another one.</p>
+        @if (!string.IsNullOrWhiteSpace(message)) { <div class="form-alert" role="alert">@message</div> }
+        <EditForm Model="Input" method="post" OnValidSubmit="Save" FormName="edit-entry" class="form-stack">
+            <DataAnnotationsValidator /><ValidationSummary class="validation-summary" role="alert" />
+            <input type="hidden" name="Input.Version" value="@Input.Version" />
+            <div class="field"><label for="entry-title">Title</label><InputText @bind-Value="Input.Title" id="entry-title" class="text-input" maxlength="120" aria-required="true" /><ValidationMessage For="() => Input.Title" /></div>
+            <div class="field"><label for="entry-body">Your notes</label><InputTextArea @bind-Value="Input.Body" id="entry-body" class="text-input textarea-input" maxlength="10000" rows="10" aria-required="true" /><ValidationMessage For="() => Input.Body" /></div>
+            <div class="form-row">
+                <div class="field"><label for="entry-category">Category</label><InputSelect @bind-Value="Input.Category" id="entry-category" class="select-input">@foreach (var category in PlantRegistry.Categories) { <option value="@category">@PlantRegistry.For(category).Label</option> }</InputSelect><ValidationMessage For="() => Input.Category" /></div>
+                <div class="field"><label for="entry-visibility">Visibility</label><InputSelect @bind-Value="Input.Visibility" id="entry-visibility" class="select-input"><option value="Private">Private · only you</option><option value="Public">Public · BloomLog members</option></InputSelect><small>Changing this updates what other members can see on their next request.</small><ValidationMessage For="() => Input.Visibility" /></div>
+            </div>
+            <div class="form-actions"><a class="button button-quiet" href="/entries/@Id">Cancel</a><button class="button button-primary" type="submit">Save changes <span aria-hidden="true">→</span></button></div>
+        </EditForm>
+    </section>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromForm(FormName = "edit-entry")] private EntryFormModel Input { get; set; } = default!;
+    private bool loaded;
+    private string? message;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Input ??= new();
+        var (result, current) = await Journal.GetEditorAsync(Id);
+        if (result.Status == MutationStatus.NotFound)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        if (Input.Id == Guid.Empty && current is not null) Input = current;
+        loaded = true;
+    }
+
+    private async Task Save()
+    {
+        Input.Id = Id;
+        var result = await Journal.UpdateAsync(Input);
+        if (result.Status == MutationStatus.Success)
+        {
+            RedirectManager.RedirectTo($"/entries/{Id}");
+            return;
+        }
+        message = result.Status == MutationStatus.Conflict
+            ? "This entry changed in another tab. Reload it before saving your changes."
+            : "Please check the entry details and try again.";
+    }
+}

@@ -1,0 +1,71 @@
+@page "/entries/{Id:guid}/delete"
+@attribute [Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@inject JournalService Journal
+@inject NavigationManager Navigation
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Delete entry · BloomLog</PageTitle>
+
+@if (!loaded)
+{
+    <p class="muted" role="status">Checking entry…</p>
+}
+else
+{
+    <section class="confirm-card">
+        <p class="eyebrow">A permanent change</p><h1>Delete this entry?</h1>
+        <p class="confirm-entry-title">“@title”</p>
+        <p class="muted">This removes the entry and its plant from your garden. This can’t be undone.</p>
+        @if (!string.IsNullOrWhiteSpace(message)) { <div class="form-alert" role="alert">@message</div> }
+        <EditForm Model="Input" method="post" OnValidSubmit="Delete" FormName="delete-entry" class="form-stack">
+            <DataAnnotationsValidator />
+            <input type="hidden" name="Input.Version" value="@Input.Version" />
+            <div class="field check-field"><label><InputCheckbox @bind-Value="Input.Confirm" /> I understand this entry will be deleted</label><ValidationMessage For="() => Input.Confirm" /></div>
+            <div class="form-actions"><a class="button button-quiet" href="/entries/@Id">Keep entry</a><button class="button button-danger" type="submit">Delete entry</button></div>
+        </EditForm>
+    </section>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromForm(FormName = "delete-entry")] private DeleteFormModel Input { get; set; } = default!;
+    private bool loaded;
+    private string title = "";
+    private string? message;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Input ??= new();
+        var (result, current) = await Journal.GetEditorAsync(Id);
+        if (result.Status == MutationStatus.NotFound)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        title = current?.Title ?? "this entry";
+        if (Input.Version == Guid.Empty && current is not null) Input.Version = current.Version;
+        loaded = true;
+    }
+
+    private async Task Delete()
+    {
+        var result = await Journal.DeleteAsync(Id, Input.Version);
+        if (result.Status == MutationStatus.Success)
+        {
+            RedirectManager.RedirectTo("/journal");
+            return;
+        }
+        message = result.Status == MutationStatus.Conflict
+            ? "This entry changed in another tab. Return to it and review the latest version."
+            : "The entry could not be deleted. Return to your journal and try again.";
+    }
+
+    private sealed class DeleteFormModel
+    {
+        public Guid Version { get; set; }
+        [Range(typeof(bool), "true", "true", ErrorMessage = "Confirm that you want to delete this entry.")]
+        public bool Confirm { get; set; }
+    }
+}

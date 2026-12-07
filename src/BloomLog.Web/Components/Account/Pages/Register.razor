@@ -1,0 +1,100 @@
+@page "/Account/Register"
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using BloomLog.Web.Data
+@using BloomLog.Web.Domain
+
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Create your account · BloomLog</PageTitle>
+
+<section class="auth-card">
+    <p class="eyebrow">A little room to grow</p>
+    <h1>Create your BloomLog</h1>
+    <p class="muted">Choose a handle and start keeping the moments that matter.</p>
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="form-alert" role="alert">@errorMessage</div>
+    }
+    <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register" class="form-stack">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="validation-summary" role="alert" />
+        <div class="field">
+            <label for="handle">Handle</label>
+            <InputText @bind-Value="Input.Handle" id="handle" class="text-input" autocomplete="username" maxlength="30" aria-required="true" />
+            <small>3–30 letters, numbers or underscores. Uppercase letters are saved as lowercase.</small>
+            <ValidationMessage For="() => Input.Handle" />
+        </div>
+        <div class="field">
+            <label for="password">Password</label>
+            <InputText @bind-Value="Input.Password" id="password" class="text-input" type="password" autocomplete="new-password" aria-required="true" />
+            <small>At least 10 characters with uppercase, lowercase, a number and a symbol.</small>
+            <ValidationMessage For="() => Input.Password" />
+        </div>
+        <div class="field">
+            <label for="confirm-password">Confirm password</label>
+            <InputText @bind-Value="Input.ConfirmPassword" id="confirm-password" class="text-input" type="password" autocomplete="new-password" aria-required="true" />
+            <ValidationMessage For="() => Input.ConfirmPassword" />
+        </div>
+        <button class="button button-primary button-wide" type="submit">Create account <span aria-hidden="true">→</span></button>
+    </EditForm>
+    <p class="auth-footnote">Already have an account? <a href="/Account/Login">Sign in</a></p>
+</section>
+
+@code {
+    private string? errorMessage;
+
+    [SupplyParameterFromForm(FormName = "register")]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task RegisterUser()
+    {
+        var handle = HandleRules.Normalize(Input.Handle);
+        if (!HandleRules.IsValid(handle))
+        {
+            errorMessage = "Use 3–30 letters, numbers or underscores for your handle.";
+            return;
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = handle,
+            DisplayName = handle,
+            IsActive = true,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+        var result = await UserManager.CreateAsync(user, Input.Password);
+        if (!result.Succeeded)
+        {
+            errorMessage = result.Errors.Any(error => error.Code.Contains("Duplicate", StringComparison.OrdinalIgnoreCase))
+                ? "That handle is already in use. Try another one."
+                : string.Join(" ", result.Errors.Select(error => error.Description));
+            return;
+        }
+
+        await SignInManager.SignInAsync(user, isPersistent: false);
+        RedirectManager.RedirectTo(ReturnUrl ?? "/dashboard");
+    }
+
+    private sealed class InputModel
+    {
+        [Required, StringLength(30, MinimumLength = 3), RegularExpression("^[A-Za-z0-9_]+$")]
+        public string Handle { get; set; } = "";
+
+        [Required, StringLength(100, MinimumLength = 10)]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = "";
+
+        [Required, Compare(nameof(Password), ErrorMessage = "The passwords do not match.")]
+        [DataType(DataType.Password)]
+        public string ConfirmPassword { get; set; } = "";
+    }
+}

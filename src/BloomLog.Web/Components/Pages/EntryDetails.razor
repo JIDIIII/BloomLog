@@ -1,0 +1,36 @@
+@page "/entries/{Id:guid}"
+@attribute [Authorize]
+
+@inject JournalService Journal
+@inject NavigationManager Navigation
+
+@if (entry is null)
+{
+    <p class="muted" role="status">Opening entry…</p>
+}
+else
+{
+    <PageTitle>@entry.Entry.Title · BloomLog</PageTitle>
+    <article class="entry-detail">
+        <a class="back-link" href="@(entry.IsOwner ? "/journal" : "/community")">← @(entry.IsOwner ? "Back to my journal" : "Back to community")</a>
+        <div class="entry-detail-meta"><span class="category-pill category-@PlantRegistry.For(entry.Entry.Category).Color">@PlantRegistry.For(entry.Entry.Category).Label</span><span>@(entry.Entry.Visibility == EntryVisibility.Public ? "Shared with members" : "Private · only you can see this")</span></div>
+        <h1>@entry.Entry.Title</h1>
+        <p class="entry-byline">@if (entry.IsOwner) { <span>Written @entry.Entry.CreatedAt.ToLocalTime().ToString("MMMM d, yyyy")</span> } else { <span>By <a href="/members/@entry.Entry.AuthorHandle">@entry.Entry.AuthorName</a> · @entry.Entry.PublishedAt?.ToLocalTime().ToString("MMMM d, yyyy")</span> }</p>
+        <div class="entry-body">@entry.Body</div>
+        <div class="entry-plant-note"><PlantTile Entry="entry.Entry" /></div>
+        @if (entry.IsOwner)
+        {
+            <div class="form-actions"><a class="button button-quiet" href="/entries/@entry.Entry.Id/edit">Edit entry</a><a class="button button-danger-quiet" href="/entries/@entry.Entry.Id/delete">Delete</a></div>
+        }
+    </article>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private EntryPage? entry;
+    protected override async Task OnParametersSetAsync()
+    {
+        entry = await Journal.GetEntryAsync(Id);
+        if (entry is null) Navigation.NotFound();
+    }
+}

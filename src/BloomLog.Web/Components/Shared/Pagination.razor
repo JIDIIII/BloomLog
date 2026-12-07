@@ -1,0 +1,23 @@
+@if (PageCount > 1)
+{
+    <nav class="pagination" aria-label="Pages">
+        @if (Page > 1)
+        {
+            <a class="button button-quiet" href="@PageUrl(Page - 1)">← Newer</a>
+        }
+        <span>Page @Page of @PageCount</span>
+        @if (Page < PageCount)
+        {
+            <a class="button button-quiet" href="@PageUrl(Page + 1)">Older →</a>
+        }
+    </nav>
+}
+
+@code {
+    [Parameter] public string BaseUrl { get; set; } = "";
+    [Parameter] public int Page { get; set; }
+    [Parameter] public int PageCount { get; set; }
+    [Parameter] public string? Query { get; set; }
+
+    private string PageUrl(int page) => $"{BaseUrl}?page={page}{(string.IsNullOrWhiteSpace(Query) ? "" : "&" + Query)}";
+}

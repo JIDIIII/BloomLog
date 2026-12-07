@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BloomLog.Web/BloomLog.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BloomLog.Tests/BloomLog.Tests.csproj" />
+  </Folder>
+</Solution>

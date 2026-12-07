@@ -1,0 +1,50 @@
+@page "/Account/Manage"
+@attribute [Authorize]
+
+@using System.ComponentModel.DataAnnotations
+@inject ProfileService Profile
+
+<PageTitle>Profile settings · BloomLog</PageTitle>
+<section class="form-page settings-page">
+    <p class="eyebrow">Your profile</p><h1>Settings</h1>
+    @if (profile is not null)
+    {
+        <p class="muted">Your handle <strong>@@@profile.Value.Handle</strong> is fixed for this demo. Your display name is shown on entries you choose to share.</p>
+        @if (!string.IsNullOrWhiteSpace(message)) { <div class="success-alert" role="status">@message</div> }
+        <EditForm Model="Input" method="post" OnValidSubmit="Save" FormName="profile" class="form-stack">
+            <DataAnnotationsValidator /><ValidationSummary class="validation-summary" role="alert" />
+            <div class="field"><label for="display-name">Display name</label><InputText @bind-Value="Input.DisplayName" id="display-name" class="text-input" maxlength="60" /><small>Leave blank to use your handle.</small><ValidationMessage For="() => Input.DisplayName" /></div>
+            <button class="button button-primary" type="submit">Save profile</button>
+        </EditForm>
+        <div class="privacy-callout"><strong>Your entries belong to you.</strong><p>Private entries are visible only to your signed-in account. Public means visible to other BloomLog members. Database operators may still access stored data.</p></div>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "profile")] private ProfileForm Input { get; set; } = default!;
+    private (string Handle, string DisplayName)? profile;
+    private string? message;
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        profile = await Profile.GetAsync();
+        Input ??= new();
+        if (HttpContext?.Request.Method == "GET") Input.DisplayName = profile.Value.DisplayName == profile.Value.Handle ? "" : profile.Value.DisplayName;
+    }
+
+    private async Task Save()
+    {
+        if (await Profile.UpdateDisplayNameAsync(Input.DisplayName))
+        {
+            profile = await Profile.GetAsync();
+            message = "Your display name has been saved.";
+        }
+        else message = "Display names can be up to 60 characters.";
+    }
+
+    private sealed class ProfileForm
+    {
+        [StringLength(60)] public string? DisplayName { get; set; }
+    }
+}

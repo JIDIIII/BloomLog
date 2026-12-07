@@ -1,0 +1,29 @@
+@using BloomLog.Web.Services
+@using BloomLog.Web.Domain
+
+<article class="journal-card">
+    <div class="journal-card-top">
+        <span class="category-pill category-@PlantRegistry.For(Entry.Category).Color">@PlantRegistry.For(Entry.Category).Label</span>
+        <span class="visibility-label @(Entry.Visibility == EntryVisibility.Public ? "is-public" : "is-private")">
+            @(Entry.Visibility == EntryVisibility.Public ? "Shared with members" : "Private")
+        </span>
+    </div>
+    <h2><a href="/entries/@Entry.Id">@Entry.Title</a></h2>
+    <p class="card-excerpt">@Entry.Excerpt</p>
+    <div class="journal-card-bottom">
+        @if (ShowAuthor)
+        {
+            <a class="author-link" href="/members/@Entry.AuthorHandle">@Entry.AuthorName <span>@@@Entry.AuthorHandle</span></a>
+        }
+        else
+        {
+            <span class="muted">@Entry.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</span>
+        }
+        <a class="text-link" href="/entries/@Entry.Id">Read entry <span aria-hidden="true">→</span></a>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public EntryCard Entry { get; set; } = default!;
+    [Parameter] public bool ShowAuthor { get; set; }
+}

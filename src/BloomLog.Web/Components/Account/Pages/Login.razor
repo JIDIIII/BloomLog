@@ -1,0 +1,94 @@
+@page "/Account/Login"
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+@using BloomLog.Web.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Sign in · BloomLog</PageTitle>
+
+<section class="auth-card">
+    <p class="eyebrow">Welcome back</p>
+    <h1>Return to your garden</h1>
+    <p class="muted">Sign in to revisit your journal and the things you’ve grown.</p>
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="form-alert" role="alert">@errorMessage</div>
+    }
+    <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login" class="form-stack">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="validation-summary" role="alert" />
+        <div class="field">
+            <label for="handle">Handle</label>
+            <InputText @bind-Value="Input.Handle" id="handle" class="text-input" autocomplete="username" aria-required="true" />
+            <ValidationMessage For="() => Input.Handle" />
+        </div>
+        <div class="field">
+            <label for="password">Password</label>
+            <InputText @bind-Value="Input.Password" id="password" class="text-input" type="password" autocomplete="current-password" aria-required="true" />
+            <ValidationMessage For="() => Input.Password" />
+        </div>
+        <label class="check-row"><InputCheckbox @bind-Value="Input.RememberMe" /> Keep me signed in</label>
+        <button class="button button-primary button-wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
+    </EditForm>
+    <p class="auth-footnote">New to BloomLog? <a href="/Account/Register">Create an account</a></p>
+</section>
+
+@code {
+    private string? errorMessage;
+    private EditContext editContext = default!;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "login")]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        editContext = new EditContext(Input);
+        if (HttpMethods.IsGet(HttpContext.Request.Method))
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+    }
+
+    private async Task LoginUser()
+    {
+        if (!editContext.Validate()) return;
+        var handle = Input.Handle.Trim().ToLowerInvariant();
+        var user = await UserManager.FindByNameAsync(handle);
+        if (user is null || !user.IsActive)
+        {
+            errorMessage = "The handle or password is incorrect.";
+            return;
+        }
+
+        var result = await SignInManager.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+        if (result.Succeeded)
+        {
+            RedirectManager.RedirectTo(ReturnUrl ?? "/dashboard");
+            return;
+        }
+        errorMessage = result.IsLockedOut
+            ? "Too many unsuccessful attempts. Try again later."
+            : "The handle or password is incorrect.";
+    }
+
+    private sealed class InputModel
+    {
+        [Required, StringLength(30, MinimumLength = 3)]
+        public string Handle { get; set; } = "";
+
+        [Required, DataType(DataType.Password)]
+        public string Password { get; set; } = "";
+
+        public bool RememberMe { get; set; }
+    }
+}

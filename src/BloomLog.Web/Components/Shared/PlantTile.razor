@@ -1,0 +1,15 @@
+@using BloomLog.Web.Services
+@using BloomLog.Web.Domain
+
+<a class="plant-tile" href="/entries/@Entry.Id" aria-label="@PlantRegistry.For(Entry.Category).Label plant for @Entry.Title">
+    <span class="plant-pot" aria-hidden="true">
+        <span class="plant-symbol plant-@PlantRegistry.For(Entry.Category).PlantKey">@PlantRegistry.For(Entry.Category).Symbol</span>
+        <span class="pot-shape"></span>
+    </span>
+    <span class="plant-tile-title">@Entry.Title</span>
+    <span class="plant-tile-category">@PlantRegistry.For(Entry.Category).Label</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public EntryCard Entry { get; set; } = default!;
+}

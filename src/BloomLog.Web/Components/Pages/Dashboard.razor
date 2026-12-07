@@ -1,0 +1,54 @@
+@page "/dashboard"
+@attribute [Authorize]
+
+@inject JournalService Journal
+@inject ProfileService Profile
+
+<PageTitle>Your garden · BloomLog</PageTitle>
+
+@if (data is null)
+{
+    <p class="muted" role="status">Gathering your garden…</p>
+}
+else
+{
+    <section class="page-intro dashboard-intro">
+        <div><p class="eyebrow">Your own little corner</p><h1>Welcome back, @displayName.</h1><p class="muted">Every small thing you remember makes this place a little more yours.</p></div>
+        <a class="button button-primary" href="/journal/new">Write an entry <span aria-hidden="true">+</span></a>
+    </section>
+    <section class="stat-grid" aria-label="Journal totals">
+        <div class="stat-card"><span class="stat-number">@data.TotalCount</span><span>Total entries</span></div>
+        <div class="stat-card"><span class="stat-number">@data.PrivateCount</span><span>Just for you</span></div>
+        <div class="stat-card"><span class="stat-number">@data.PublicCount</span><span>Shared with members</span></div>
+    </section>
+    <section class="dashboard-garden">
+        <div class="section-heading"><div><p class="eyebrow">A growing collection</p><h2>Your recent blooms</h2></div><a class="text-link" href="/garden">Visit your garden <span aria-hidden="true">→</span></a></div>
+        @if (data.RecentEntries.Count == 0)
+        {
+            <div class="empty-state"><span class="empty-illustration" aria-hidden="true">♧</span><h3>Your garden is ready</h3><p>Write your first entry and watch a plant take root.</p><a class="button button-primary" href="/journal/new">Write your first entry</a></div>
+        }
+        else
+        {
+            <div class="plant-grid plant-grid-preview">
+                @foreach (var entry in data.RecentEntries) { <PlantTile Entry="entry" /> }
+            </div>
+        }
+    </section>
+    <section class="recent-section">
+        <div class="section-heading"><div><p class="eyebrow">Freshly written</p><h2>Recent entries</h2></div><a class="text-link" href="/journal">All entries <span aria-hidden="true">→</span></a></div>
+        @if (data.RecentEntries.Count > 0)
+        {
+            <div class="journal-grid">@foreach (var entry in data.RecentEntries.Take(3)) { <JournalCard Entry="entry" /> }</div>
+        }
+    </section>
+}
+
+@code {
+    private DashboardData? data;
+    private string displayName = "friend";
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Journal.GetDashboardAsync();
+        (_, displayName) = await Profile.GetAsync();
+    }
+}

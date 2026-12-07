@@ -1,0 +1,25 @@
+@rendermode InteractiveServer
+@using BloomLog.Web.Domain
+
+<section class="legend-panel" aria-label="Garden plant guide">
+    <div class="legend-heading">
+        <div><p class="eyebrow">A garden guide</p><h2>Every entry takes root</h2></div>
+        <button class="button button-quiet" type="button" @onclick="Toggle">@(expanded ? "Hide guide" : "Plant guide")</button>
+    </div>
+    <div class="legend-items" aria-label="Category and plant key">
+        @foreach (var category in PlantRegistry.Categories)
+        {
+            var plant = PlantRegistry.For(category);
+            <span class="legend-item"><span class="legend-symbol plant-@plant.PlantKey" aria-hidden="true">@plant.Symbol</span><span>@plant.Label</span></span>
+        }
+    </div>
+    @if (expanded)
+    {
+        <p class="muted legend-note">A plant is a visual reflection of one journal entry. Editing the entry updates its plant; deleting the entry removes it.</p>
+    }
+</section>
+
+@code {
+    private bool expanded;
+    private void Toggle() => expanded = !expanded;
+}

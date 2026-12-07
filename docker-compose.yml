@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bloomlog
+      POSTGRES_USER: bloomlog
+      POSTGRES_PASSWORD: ${BLOOMLOG_DEV_DB_PASSWORD:?Set BLOOMLOG_DEV_DB_PASSWORD for the local development database}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - bloomlog_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloomlog -d bloomlog"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  bloomlog_dev_data:

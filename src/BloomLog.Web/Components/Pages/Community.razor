@@ -1,0 +1,42 @@
+@page "/community"
+@attribute [Authorize]
+
+@inject JournalService Journal
+
+<PageTitle>Community · BloomLog</PageTitle>
+
+<section class="page-intro">
+    <div><p class="eyebrow">Stories shared by members</p><h1>Community</h1><p class="muted">A little inspiration from the moments people choose to share.</p></div>
+    <a class="button button-quiet" href="/journal/new">Share a moment <span aria-hidden="true">→</span></a>
+</section>
+<form method="get" class="filter-bar compact-filter"><label>Browse by category
+    <select name="category" class="select-input"><option value="">All stories</option>@foreach (var item in PlantRegistry.Categories) { <option value="@item" selected="@(category == item)">@PlantRegistry.For(item).Label</option> }</select>
+</label><button class="button button-quiet" type="submit">Apply</button>@if (category is not null) { <a class="text-link" href="/community">Clear</a> }</form>
+@if (pageData is null)
+{
+    <p class="muted" role="status">Opening community…</p>
+}
+else if (pageData.Entries.Count == 0)
+{
+    <div class="empty-state"><span class="empty-illustration" aria-hidden="true">☘</span><h2>No shared entries yet</h2><p>When members choose to share an entry, it will grow here.</p></div>
+}
+else
+{
+    <div class="journal-grid community-grid">@foreach (var entry in pageData.Entries) { <JournalCard Entry="entry" ShowAuthor="true" /> }</div>
+    <Pagination BaseUrl="/community" Page="pageData.Page" PageCount="pageData.PageCount" Query="categoryQuery" />
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "page")] private string? PageQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] private string? CategoryQuery { get; set; }
+    private PagedEntries? pageData;
+    private JournalCategory? category;
+    private string? categoryQuery;
+    protected override async Task OnParametersSetAsync()
+    {
+        category = Enum.TryParse(CategoryQuery, true, out JournalCategory parsed) && Enum.IsDefined(parsed) ? parsed : null;
+        var page = int.TryParse(PageQuery, out var requestedPage) && requestedPage > 0 ? requestedPage : 1;
+        categoryQuery = category is null ? null : $"category={category}";
+        pageData = await Journal.GetCommunityAsync(category, page);
+    }
+}

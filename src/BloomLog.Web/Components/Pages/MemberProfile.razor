@@ -1,0 +1,46 @@
+@page "/members/{Handle}"
+@attribute [Authorize]
+
+@inject JournalService Journal
+@inject NavigationManager Navigation
+
+@if (profile is null)
+{
+    <p class="muted" role="status">Opening member profile…</p>
+}
+else
+{
+    <PageTitle>@profile.DisplayName · BloomLog</PageTitle>
+    <section class="member-header">
+        <div class="avatar-mark" aria-hidden="true">@profile.DisplayName[..1].ToUpperInvariant()</div>
+        <div><p class="eyebrow">BloomLog member</p><h1>@profile.DisplayName</h1><p class="muted">@@@profile.Handle · @profile.PublicEntryCount shared @(profile.PublicEntryCount == 1 ? "entry" : "entries")</p></div>
+    </section>
+    <section class="member-garden">
+        <div class="section-heading"><div><p class="eyebrow">Shared with the community</p><h2>@profile.DisplayName’s garden</h2></div></div>
+        @if (profile.Entries.Entries.Count == 0)
+        {
+            <div class="empty-state compact-empty"><p>This garden is still waiting for its first shared entry.</p></div>
+        }
+        else
+        {
+            <div class="plant-grid garden-grid">@foreach (var entry in profile.Entries.Entries) { <PlantTile Entry="entry" /> }</div>
+        }
+    </section>
+    <section class="member-entries">
+        <div class="section-heading"><div><p class="eyebrow">Only what they chose to share</p><h2>Public entries</h2></div></div>
+        @if (profile.Entries.Entries.Count > 0) { <div class="journal-grid">@foreach (var entry in profile.Entries.Entries) { <JournalCard Entry="entry" /> }</div> }
+        <Pagination BaseUrl="@($"/members/{profile.Handle}")" Page="profile.Entries.Page" PageCount="profile.Entries.PageCount" />
+    </section>
+}
+
+@code {
+    [Parameter] public string Handle { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "page")] private string? PageQuery { get; set; }
+    private PublicMemberData? profile;
+    protected override async Task OnParametersSetAsync()
+    {
+        var page = int.TryParse(PageQuery, out var requestedPage) && requestedPage > 0 ? requestedPage : 1;
+        profile = await Journal.GetPublicMemberAsync(Handle, page);
+        if (profile is null) Navigation.NotFound();
+    }
+}

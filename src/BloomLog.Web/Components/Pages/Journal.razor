@@ -1,0 +1,72 @@
+@page "/journal"
+@attribute [Authorize]
+
+@inject JournalService JournalData
+
+<PageTitle>My journal · BloomLog</PageTitle>
+
+<section class="page-intro">
+    <div><p class="eyebrow">A shelf for your days</p><h1>My journal</h1><p class="muted">The moments you’ve kept, in your own words.</p></div>
+    <a class="button button-primary" href="/journal/new">New entry <span aria-hidden="true">+</span></a>
+</section>
+
+<form method="get" class="filter-bar">
+    <label>Category
+        <select name="category" class="select-input">
+            <option value="">All categories</option>
+            @foreach (var item in PlantRegistry.Categories)
+            {
+                <option value="@item" selected="@(selectedCategory == item)">@PlantRegistry.For(item).Label</option>
+            }
+        </select>
+    </label>
+    <label>Visibility
+        <select name="visibility" class="select-input">
+            <option value="">Any visibility</option>
+            <option value="Private" selected="@(selectedVisibility == EntryVisibility.Private)">Private</option>
+            <option value="Public" selected="@(selectedVisibility == EntryVisibility.Public)">Shared with members</option>
+        </select>
+    </label>
+    <button class="button button-quiet" type="submit">Apply filters</button>
+    @if (selectedCategory is not null || selectedVisibility is not null) { <a class="text-link" href="/journal">Clear</a> }
+</form>
+
+@if (!string.IsNullOrEmpty(filterNote)) { <p class="inline-note" role="status">@filterNote</p> }
+@if (pageData is null)
+{
+    <p class="muted" role="status">Opening your journal…</p>
+}
+else if (pageData.Entries.Count == 0)
+{
+    <div class="empty-state"><span class="empty-illustration" aria-hidden="true">✎</span><h2>No entries here yet</h2><p>Try another filter or add the first entry in this collection.</p><a class="button button-primary" href="/journal/new">Write an entry</a></div>
+}
+else
+{
+    <div class="journal-grid">@foreach (var entry in pageData.Entries) { <JournalCard Entry="entry" /> }</div>
+    <Pagination BaseUrl="/journal" Page="pageData.Page" PageCount="pageData.PageCount" Query="filterQuery" />
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "category")] private string? CategoryQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "visibility")] private string? VisibilityQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private string? PageQuery { get; set; }
+    private PagedEntries? pageData;
+    private JournalCategory? selectedCategory;
+    private EntryVisibility? selectedVisibility;
+    private string? filterNote;
+    private string filterQuery = "";
+    protected override async Task OnParametersSetAsync()
+    {
+        selectedCategory = Enum.TryParse(CategoryQuery, true, out JournalCategory category) && Enum.IsDefined(category) ? category : null;
+        selectedVisibility = Enum.TryParse(VisibilityQuery, true, out EntryVisibility visibility) && Enum.IsDefined(visibility) ? visibility : null;
+        if ((!string.IsNullOrWhiteSpace(CategoryQuery) && selectedCategory is null) || (!string.IsNullOrWhiteSpace(VisibilityQuery) && selectedVisibility is null))
+            filterNote = "That filter wasn’t recognized, so the journal is showing all entries for it.";
+        var page = int.TryParse(PageQuery, out var requestedPage) && requestedPage > 0 ? requestedPage : 1;
+        filterQuery = string.Join("&", new[]
+        {
+            selectedCategory is null ? null : $"category={selectedCategory}",
+            selectedVisibility is null ? null : $"visibility={selectedVisibility}"
+        }.Where(value => value is not null));
+        pageData = await JournalData.GetJournalAsync(selectedCategory, selectedVisibility, page);
+    }
+}

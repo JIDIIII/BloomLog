@@ -1,0 +1,44 @@
+@page "/garden"
+@attribute [Authorize]
+
+@inject JournalService Journal
+
+<PageTitle>My garden · BloomLog</PageTitle>
+
+<section class="page-intro">
+    <div><p class="eyebrow">A living record of your days</p><h1>My garden</h1><p class="muted">One plant for every entry. Yours to tend in your own time.</p></div>
+    <a class="button button-primary" href="/journal/new">Plant a memory <span aria-hidden="true">+</span></a>
+</section>
+<CategoryLegend />
+<form method="get" class="filter-bar compact-filter"><label>Shape your view
+    <select name="category" class="select-input"><option value="">All plants</option>@foreach (var item in PlantRegistry.Categories) { <option value="@item" selected="@(category == item)">@PlantRegistry.For(item).Label</option> }</select>
+</label><button class="button button-quiet" type="submit">Apply</button>@if (category is not null) { <a class="text-link" href="/garden">Clear</a> }</form>
+@if (pageData is null)
+{
+    <p class="muted" role="status">Gathering your plants…</p>
+}
+else if (pageData.Entries.Count == 0)
+{
+    <div class="empty-state"><span class="empty-illustration" aria-hidden="true">❀</span><h2>A garden begins with one</h2><p>Each entry grows a plant that reflects its category. No streaks, no pressure—just your memories.</p><a class="button button-primary" href="/journal/new">Write your first entry</a></div>
+}
+else
+{
+    <p class="garden-count">@pageData.TotalCount @(pageData.TotalCount == 1 ? "plant" : "plants") · each one is a journal entry</p>
+    <div class="plant-grid garden-grid">@foreach (var entry in pageData.Entries) { <PlantTile Entry="entry" /> }</div>
+    <Pagination BaseUrl="/garden" Page="pageData.Page" PageCount="pageData.PageCount" Query="categoryQuery" />
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "page")] private string? PageQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] private string? CategoryQuery { get; set; }
+    private PagedEntries? pageData;
+    private string? categoryQuery;
+    private JournalCategory? category;
+    protected override async Task OnParametersSetAsync()
+    {
+        var page = int.TryParse(PageQuery, out var requestedPage) && requestedPage > 0 ? requestedPage : 1;
+        category = Enum.TryParse(CategoryQuery, true, out JournalCategory parsed) && Enum.IsDefined(parsed) ? parsed : null;
+        categoryQuery = category is null ? null : $"category={category}";
+        pageData = await Journal.GetGardenAsync(category, page);
+    }
+}
