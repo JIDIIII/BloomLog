@@ -1,12 +1,12 @@
 # BloomLog deployment and submission report
 
-**Updated:** December 7, 2026 (Asia/Manila)
+**Updated:** December 8, 2026 (Asia/Manila)
 
 **Project:** University finals demonstration
 
 ## Result
 
-BloomLog is live over HTTPS on Render Free at [https://bloomlog-tmuk.onrender.com](https://bloomlog-tmuk.onrender.com). The existing Blazor/.NET 10 application connects to the existing Supabase PostgreSQL project. The latest Render deployment is Live, production mode is enabled, the real host is allowed, and public registration remains disabled.
+BloomLog is live over HTTPS on Render Free at [https://bloomlog-tmuk.onrender.com](https://bloomlog-tmuk.onrender.com). The existing Blazor/.NET 10 application connects to the existing Supabase PostgreSQL project. The latest Render deployment is Live and remains in Production mode. At the user's request, public account creation is enabled for the supervised demonstration.
 
 The website was verified in a real browser. The landing page and Identity sign-in page load, `/healthz` returns `{"status":"ok"}`, and an Identity lookup using a deliberately nonexistent test handle returned the expected invalid-credentials message rather than a database error. This verifies that the live app reached Supabase for the Identity query. It does not verify a successful sign-in or authenticated feature flow.
 
@@ -16,7 +16,8 @@ The website was verified in a real browser. The landing page and Identity sign-i
 - Branch: `main`. The deployed application source is commit `9710ed9` (Supabase CA trust and host configuration).
 - Render service: Free Docker Web Service in Singapore, using .NET 10, Production, port 10000, forwarded headers, and `AllowedHosts=bloomlog-tmuk.onrender.com`.
 - Render reports the latest deployment as **Live**. Logs confirm the app listens on `http://0.0.0.0:10000`.
-- Fixed CI's locked-restore drift, then corrected the actual whitespace failure in `Program.cs`. Workflow run #7 for `9710ed9` was still running when documented; it was not disabled or bypassed.
+- `Registration__Enabled=true` is configured in Render. The live `/Account/Register` form displays handle, password, and confirmation fields. Account submission was not performed during this verification.
+- Fixed CI's locked-restore drift, then corrected the actual whitespace failure in `Program.cs`. The latest GitHub Actions verification runs were still in progress at the last check; CI remains enabled.
 - Supabase's public root CA is included in the runtime image and referenced by `Root Certificate=/app/certs/supabase-prod-ca-2021.crt`. The connection uses the Seoul session pooler on port 5432, `SSL Mode=VerifyFull`, and `Trust Server Certificate=false`. OpenSSL verified the pooler certificate chain and hostname against this CA. No password or connection string is recorded here.
 
 ## Supabase PostgreSQL
@@ -42,7 +43,7 @@ The website was verified in a real browser. The landing page and Identity sign-i
 
 ## Supervised demo access
 
-Production registration is disabled and no production demo account/password is documented. Do not treat the invalid-credentials probe as a demo account. To prepare the existing fictional Alice and Bob accounts locally, follow the README's local PostgreSQL setup, set `Demo:Password` through .NET User Secrets, then run:
+Registration is enabled for the supervised demonstration, but no production demo account/password is documented and a successful account submission was not verified. Do not treat the invalid-credentials probe as a demo account. To prepare the existing fictional Alice and Bob accounts locally, follow the README's local PostgreSQL setup, set `Demo:Password` through .NET User Secrets, then run:
 
 ```sh
 dotnet user-secrets set "Demo:Password" "<choose a strong demo password>" --project src/BloomLog.Web
@@ -53,6 +54,7 @@ The seeder is Development-only. Use the same password with handle `alice` or `bo
 
 ## Remaining limitations
 
-- A valid live demo account is needed to verify successful authentication and the authenticated journal, garden, and community flows. Registration remains disabled by design.
-- GitHub Actions run #7 was still in progress at the time of this report.
+- A valid live demo account is still needed to verify successful authentication and the authenticated journal, garden, and community flows. The registration page is enabled, but no account was created during this task.
+- The application lacks email verification, account recovery, staff moderation, and external abuse reporting. Disable public signup after the supervised demonstration unless those controls are addressed.
+- GitHub Actions verification remained in progress at the last check; no checks were disabled.
 - The Render Free instance can spin down and its local Data Protection key ring is not persistent.

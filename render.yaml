@@ -19,6 +19,6 @@ services:
       - key: AllowedHosts
         value: bloomlog-tmuk.onrender.com
       - key: Registration__Enabled
-        value: "false"
+        value: "true"
       - key: ConnectionStrings__DefaultConnection
         sync: false
