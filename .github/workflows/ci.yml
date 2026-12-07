@@ -35,8 +35,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Restore locked packages
-        run: dotnet restore BloomLog.slnx --locked-mode
+      - name: Restore packages with current .NET servicing assets
+        run: dotnet restore BloomLog.slnx --force-evaluate
       - name: Restore local .NET tools
         run: dotnet tool restore
       - name: Release build

@@ -18,13 +18,14 @@ Last updated: 2026-12-07 (Asia/Manila)
 - Created the Render Free `bloomlog` Web Service in Singapore from the existing private GitHub repository.
 - The initial Docker build reached dependency restore and failed with `NU1004` because locked restore reported package-reference drift.
 - Removed the Docker restore lock enforcement; local Release publish succeeds with the same restore and publish steps.
-- The Supabase credential was copied from the authorized local password store into the Render configuration form and submitted with service creation. Verify the saved value and database connection after the next deployment; do not copy it into repository files.
+- The next Render deployment built successfully but exited during startup: Npgsql parsed part of the malformed `ConnectionStrings__DefaultConnection` value as `Maximum Pool Size`. The Supabase dashboard confirms the correct Seoul session pooler endpoint; the existing Render value needs replacement with the correct connection string.
+- GitHub Actions `verify` also failed locked restore because the hosted .NET 10 runner resolved `Microsoft.AspNetCore.App.Internal.Assets` 10.0.15 while the committed lock file resolved 10.0.13. The workflow now re-evaluates the lock file against current servicing assets; CI rerun is pending.
 - The Render Free filesystem is ephemeral; Data Protection keys are process-local.
 
 ## Remaining
 
-1. Push the Docker restore fix and monitor the existing Render service's build and startup logs.
+1. Save the corrected Render connection string and trigger a deployment.
 2. Verify the live HTTPS app, database connectivity, authentication, CRUD, privacy, garden, community, and mobile rendering.
-3. Update the final report and submission links with verified results; keep the completed PDF unless live evidence is explicitly required.
+3. Monitor the GitHub Actions rerun and update the final report and submission links; keep the completed PDF.
 
 See [DEPLOYMENT_REPORT.md](DEPLOYMENT_REPORT.md) and [SUBMISSION_LINKS.md](SUBMISSION_LINKS.md) for current evidence and delivery links.
