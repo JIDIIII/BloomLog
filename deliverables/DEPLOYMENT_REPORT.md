@@ -6,50 +6,53 @@
 
 ## Result
 
-The complete Blazor source is in the private GitHub repository, and the existing BloomLog Supabase PostgreSQL project has both EF Core migrations applied. A Render Docker service is prepared in the dashboard, but it has **not** been created or deployed because its PostgreSQL runtime secret is not available. There is no live HTTPS URL. The attached PDF therefore documents real browser captures from the working local application and labels them as local evidence.
+BloomLog is live over HTTPS on Render Free at [https://bloomlog-tmuk.onrender.com](https://bloomlog-tmuk.onrender.com). The existing Blazor/.NET 10 application connects to the existing Supabase PostgreSQL project. The latest Render deployment is Live, production mode is enabled, the real host is allowed, and public registration remains disabled.
 
-## Repository
+The website was verified in a real browser. The landing page and Identity sign-in page load, `/healthz` returns `{"status":"ok"}`, and an Identity lookup using a deliberately nonexistent test handle returned the expected invalid-credentials message rather than a database error. This verifies that the live app reached Supabase for the Identity query. It does not verify a successful sign-in or authenticated feature flow.
 
-- Private repository: <https://github.com/JIDIIII/BloomLog>
-- Branch: `main`; latest pushed source commit: `e2a0118` (`demo: expand fictional journal sample data`).
-- `Dockerfile`, `.dockerignore`, and `render.yaml` configure a .NET 10 Docker deployment on Render's Free plan in Singapore.
-- The source was scanned before push for private-key blocks, common token patterns, and credentialed PostgreSQL URIs; none were found.
+## Repository and deployment
+
+- Private GitHub repository: <https://github.com/JIDIIII/BloomLog>.
+- Branch: `main`. The deployed application source is commit `9710ed9` (Supabase CA trust and host configuration).
+- Render service: Free Docker Web Service in Singapore, using .NET 10, Production, port 10000, forwarded headers, and `AllowedHosts=bloomlog-tmuk.onrender.com`.
+- Render reports the latest deployment as **Live**. Logs confirm the app listens on `http://0.0.0.0:10000`.
+- Fixed CI's locked-restore drift, then corrected the actual whitespace failure in `Program.cs`. Workflow run #7 for `9710ed9` was still running when documented; it was not disabled or bypassed.
+- Supabase's public root CA is included in the runtime image and referenced by `Root Certificate=/app/certs/supabase-prod-ca-2021.crt`. The connection uses the Seoul session pooler on port 5432, `SSL Mode=VerifyFull`, and `Trust Server Certificate=false`. OpenSSL verified the pooler certificate chain and hostname against this CA. No password or connection string is recorded here.
 
 ## Supabase PostgreSQL
 
-- Existing project: BloomLog, organization IM 2, Seoul; dashboard status was Healthy.
-- Pre-migration inspection found no BloomLog application tables.
-- Applied migrations: `20261207104915_InitialPostgreSql` and `20261207112444_IdentitySchemaV2`.
-- Verified migration history, nine tables, indexes, primary-key constraints, and the expected Identity and journal schema.
-- Revoked table and sequence grants for Supabase `anon` and `authenticated`, set matching default privileges, and enabled row-level security on application tables. A read-only privilege check confirmed these roles cannot SELECT from `JournalEntries` or `AspNetUsers`.
-- An HTTP request to the Supabase anon-key REST API was not tested. No database password or connection string is included in this report or the repository.
-- A least-privilege runtime role and Render database secret are not configured. The hosted application has not connected to PostgreSQL.
+- Existing project: BloomLog, organization IM 2, Seoul.
+- The existing migrations `20261207104915_InitialPostgreSql` and `20261207112444_IdentitySchemaV2` were applied and the migration history, nine tables, indexes, constraints, and relationships were verified before deployment.
+- Supabase `anon` and `authenticated` table/sequence grants were revoked, default privileges were configured, and RLS was enabled for application tables. The earlier SQL privilege check confirmed those roles cannot SELECT `JournalEntries` or `AspNetUsers`; a direct anonymous REST request was not tested.
+- `/healthz` is a process health endpoint only; it does not query PostgreSQL. The live Identity lookup described above is the database connectivity evidence.
+- The pooler connection now uses strict certificate and hostname verification. Supabase recommends its project CA with `verify-full`; the runtime config points Npgsql at that CA file.
 
-## Build and functional verification
+## Functional verification
 
-- Release build: passed with 0 warnings and 0 errors.
-- Latest Release test run after the fictional seed-data update: 17 passed, 0 failed, 2 skipped. The skipped tests need disposable PostgreSQL and a live browser-test URL.
-- A separate local two-account Playwright flow passed against disposable PostgreSQL. It exercised journal create, view, edit and delete, privacy boundaries, categories, login/logout, public community content, profiles, garden behavior, and responsive layout.
-- The screenshot run used the local Blazor application and a local PostgreSQL 16 database populated with fictional Alice and Bob accounts. A Bob community-feed assertion confirmed Alice's private “My Reading Notes” entry was absent.
-- No live Render routes, hosted authentication, hosted persistence, or hosted cross-account privacy checks are claimed.
+- Live browser checks: landing page, sign-in page, process health endpoint, and a Supabase-backed Identity lookup.
+- A successful live login, logout, journal CRUD, garden, community, profile, and cross-user privacy flow were **not** verified. Public registration is intentionally disabled and no production demo credentials were available to test.
+- Local verification remains as previously recorded: Release build passed; 17 Release tests passed, 0 failed, 2 skipped; a separate local two-account Playwright flow verified journal CRUD, privacy, categories, login/logout, community, profiles, garden, and responsive layout.
+- The Render Free filesystem is ephemeral. Data Protection keys are process-local, so a restart may require users to sign in again.
 
 ## Screenshot PDF
 
-- File: `deliverables/BloomLog_Website_Screenshots.pdf`.
-- 59 A4 pages: cover, contents, 56 screenshot pages, and a verification/status page.
-- The PDF contains 42 desktop screenshots at a 1440 × 900 viewport and 14 mobile screenshots at 390 × 844. The `deliverables/screenshots/` folder preserves 58 original PNGs; two earlier captures are retained there but excluded from the PDF because they were superseded.
-- Captured routes and states include landing, registration, login, dashboard, journal listing and filters, creation, categories and visibility, details, editing, deletion confirmation, garden, plant guide, community, a second-account privacy view, profiles, settings, access denied, not found, error page, and mobile dashboard/journal/garden/community. Long pages are split into overlapping viewport captures.
-- These are genuine browser screenshots from the local application, not hosted-site screenshots. The PDF has been rendered and visually inspected across its pages; no missing or clipped pages were observed.
+- Existing file: `deliverables/BloomLog_Website_Screenshots.pdf`.
+- 59 A4 pages with 56 screenshots (42 desktop and 14 mobile). The 58 original PNGs remain under `deliverables/screenshots/`.
+- The screenshots are genuine captures from the local application and are labeled as local evidence; they are not screenshots of the deployed website. The existing PDF was not regenerated.
 
-## Deployment status and limitations
+## Supervised demo access
 
-- Render's GitHub App access is restricted to `JIDIIII/BloomLog`. The `bloomlog` Docker Web Service form is configured for the `main` branch, Singapore, Free compute, Production, port 10000, forwarded headers, host restriction, and disabled public registration.
-- The service was not submitted. The Supabase runtime credential is unavailable in this workspace, and a database login password must be entered manually into the secure Render environment setting. Until that is done, the app cannot start against the hosted database and there is no working live deployment.
-- The Render Free filesystem is ephemeral. Data Protection keys remain process-local, so a service restart may require users to sign in again.
-- Local Docker validation was unavailable because the Docker daemon was not running; Render would perform the remote Docker build after deployment.
-- The existing Supabase Data API REST denial was checked through role grants, RLS, and table privileges, but not with a direct HTTP request.
-- **Demonstration readiness:** verified for the supervised local application; not ready for a live-hosted demonstration. Hosted authentication and persistence remain unverified.
+Production registration is disabled and no production demo account/password is documented. Do not treat the invalid-credentials probe as a demo account. To prepare the existing fictional Alice and Bob accounts locally, follow the README's local PostgreSQL setup, set `Demo:Password` through .NET User Secrets, then run:
 
-## Required next action
+```sh
+dotnet user-secrets set "Demo:Password" "<choose a strong demo password>" --project src/BloomLog.Web
+dotnet run --project src/BloomLog.Web -- --seed-demo
+```
 
-Enter the Supabase PostgreSQL connection string as the Render service's `ConnectionStrings__DefaultConnection` secret, then create the Free web service. The service setup is paused before deployment so it will not be presented as working while the database credential is absent. After the secret is supplied, the live deployment, browser checks, and hosted screenshots still need to be completed.
+The seeder is Development-only. Use the same password with handle `alice` or `bob` on the local application. Never put it in this report or the repository.
+
+## Remaining limitations
+
+- A valid live demo account is needed to verify successful authentication and the authenticated journal, garden, and community flows. Registration remains disabled by design.
+- GitHub Actions run #7 was still in progress at the time of this report.
+- The Render Free instance can spin down and its local Data Protection key ring is not persistent.

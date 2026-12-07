@@ -81,7 +81,7 @@ The Playwright scenario uses two isolated browser contexts and writes screenshot
 
 Build a release artifact with the publish command above. Configure the host with `ASPNETCORE_ENVIRONMENT=Production`, a PostgreSQL connection via `ConnectionStrings__DefaultConnection`, `DataProtection__KeysPath` on protected persistent storage, and an `AllowedHosts` value for the real host name. The Render image includes Supabase's public `prod-ca-2021.crt`; use `SSL Mode=VerifyFull;Trust Server Certificate=false;Root Certificate=/app/certs/supabase-prod-ca-2021.crt` in the connection string to verify both its CA and hostname. Terminate HTTPS at the ASP.NET Core host or a correctly configured trusted reverse proxy. Restrict database and key-store access, disable detailed errors, back up the database before migrations, and test a restore separately.
 
-This repository targets a supervised class demonstration. It does not include email verification or account recovery, staff moderation, external abuse reporting, host-specific proxy configuration, automated backup/restore, or a deployed URL. Do not expose open registration to the unrestricted public internet until the specification's shared-host moderation and abuse controls and an account recovery/privacy plan have been implemented and reviewed.
+BloomLog is currently deployed at https://bloomlog-tmuk.onrender.com for a supervised class demonstration. The project does not include email verification or account recovery, staff moderation, external abuse reporting, or automated backup/restore. Do not expose open registration to the unrestricted public internet until the specification's shared-host moderation and abuse controls and an account recovery/privacy plan have been implemented and reviewed.
 
 ### Render (Docker)
 
