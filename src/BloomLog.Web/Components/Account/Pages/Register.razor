@@ -9,9 +9,22 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
+@inject IConfiguration Configuration
+@inject IWebHostEnvironment Environment
 
 <PageTitle>Create your account · BloomLog</PageTitle>
 
+@if (Environment.IsProduction() && !Configuration.GetValue<bool>("Registration:Enabled"))
+{
+<section class="auth-card">
+    <p class="eyebrow">A supervised finals demonstration</p>
+    <h1>Account creation is closed</h1>
+    <p class="muted">This BloomLog demo uses approved fictional accounts. Sign in with the details provided by your presenter.</p>
+    <a class="button button-primary button-wide" href="/Account/Login">Go to sign in <span aria-hidden="true">→</span></a>
+</section>
+}
+else
+{
 <section class="auth-card">
     <p class="eyebrow">A little room to grow</p>
     <h1>Create your BloomLog</h1>
@@ -44,6 +57,7 @@
     </EditForm>
     <p class="auth-footnote">Already have an account? <a href="/Account/Login">Sign in</a></p>
 </section>
+}
 
 @code {
     private string? errorMessage;

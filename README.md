@@ -83,4 +83,10 @@ Build a release artifact with the publish command above. Configure the host with
 
 This repository targets a supervised class demonstration. It does not include email verification or account recovery, staff moderation, external abuse reporting, host-specific proxy configuration, automated backup/restore, or a deployed URL. Do not expose open registration to the unrestricted public internet until the specification's shared-host moderation and abuse controls and an account recovery/privacy plan have been implemented and reviewed.
 
+### Render (Docker)
+
+The included `Dockerfile`, `.dockerignore`, and `render.yaml` configure a single free Render web service in Singapore. Connect the private GitHub repository and create the Blueprint from `render.yaml`; set `ConnectionStrings__DefaultConnection` as a Render secret using the Supabase **session pooler** on port `5432`, with `SSL Mode=VerifyFull`, a pool size of 10, and the project-specific pooler username. Keep `ASPNETCORE_ENVIRONMENT=Production` and `Registration__Enabled=false`. The service binds to Render's `PORT` and exposes `/healthz/` for health checks.
+
+The Render free filesystem is ephemeral. BloomLog's application data lives in Supabase, while the default ASP.NET Core Data Protection key ring is process-local. A Render restart may invalidate existing sign-in cookies; users can sign in again and journal data remains in PostgreSQL. Use a durable protected key store before treating the deployment as production-ready.
+
 See [the decisions log](docs/decisions.md), [test report](docs/test-report.md), [demo script](docs/demo-script.md), and [implementation report](docs/IMPLEMENTATION_REPORT.md) for scope, current verification and known limitations.

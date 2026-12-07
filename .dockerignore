@@ -1,0 +1,17 @@
+.git
+.github
+.vscode
+.idea
+**/bin
+**/obj
+**/TestResults
+artifacts
+deliverables/screenshots
+.env
+.env.*
+!.env.example
+**/appsettings.Development.json
+**/secrets.json
+**/*.user
+**/*.suo
+**/node_modules

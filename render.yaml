@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: bloomlog
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz/
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      - key: ASPNETCORE_HTTP_PORTS
+        value: "10000"
+      - key: AllowedHosts
+        value: bloomlog.onrender.com
+      - key: Registration__Enabled
+        value: "false"
+      - key: ConnectionStrings__DefaultConnection
+        sync: false

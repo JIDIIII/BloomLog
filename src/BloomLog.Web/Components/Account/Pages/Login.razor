@@ -8,6 +8,8 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
+@inject IConfiguration Configuration
+@inject IWebHostEnvironment Environment
 
 <PageTitle>Sign in · BloomLog</PageTitle>
 
@@ -35,7 +37,14 @@
         <label class="check-row"><InputCheckbox @bind-Value="Input.RememberMe" /> Keep me signed in</label>
         <button class="button button-primary button-wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
     </EditForm>
-    <p class="auth-footnote">New to BloomLog? <a href="/Account/Register">Create an account</a></p>
+    @if (!Environment.IsProduction() || Configuration.GetValue<bool>("Registration:Enabled"))
+    {
+        <p class="auth-footnote">New to BloomLog? <a href="/Account/Register">Create an account</a></p>
+    }
+    else
+    {
+        <p class="auth-footnote">This supervised demonstration is available to approved fictional accounts.</p>
+    }
 </section>
 
 @code {

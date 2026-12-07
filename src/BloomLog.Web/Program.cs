@@ -8,8 +8,10 @@ using BloomLog.Web.Services;
 
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,11 +26,34 @@ builder.Services.AddScoped<JournalService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddAuthorization();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+
+    // Render's ingress proxy terminates TLS and its private addresses can change between deploys.
+    // The service is only exposed through that proxy, so trust its single forwarded hop.
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection with .NET User Secrets or an environment variable before starting BloomLog.");
 
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
+var npgsql = new NpgsqlConnectionStringBuilder(connectionString)
+{
+    MinPoolSize = 0,
+    MaxPoolSize = 10,
+    Timeout = 15,
+    CommandTimeout = 30
+};
+if (builder.Environment.IsProduction())
+{
+    npgsql.SslMode = SslMode.VerifyFull;
+}
+
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(npgsql.ConnectionString));
 builder.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
@@ -87,6 +112,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (args.Contains("--seed-demo", StringComparer.Ordinal))
 {
