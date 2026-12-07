@@ -13,7 +13,7 @@ Use a local Development app with fictional Alice and Bob demo accounts. Do not u
 7. Change the book entry back to private. Refresh Bob's page and open the old entry URL directly; the next request no longer exposes it.
 8. Delete an entry through the confirmation page. Show the corresponding plant and public entry disappear.
 9. Update the display name in Settings, then sign out with the protected POST form. Request a protected page again and show that sign-in is required.
-10. If a PostgreSQL-backed Playwright run has captured screenshots, show `docs/evidence/bloomlog-desktop-dashboard.png` and `docs/evidence/bloomlog-mobile-garden.png`. The local browser inspection did not save these authenticated-page screenshots. Do not claim a browser rehearsal until the test report contains actual results.
+10. Show `docs/evidence/bloomlog-desktop-dashboard.png` and `docs/evidence/bloomlog-mobile-garden.png` as saved PostgreSQL-backed browser evidence. The automated two-account Playwright flow passed on 2026-12-07; that does not count as a live presentation rehearsal.
 
 ## Short architecture explanation
 

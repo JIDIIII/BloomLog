@@ -4,7 +4,7 @@
 |---|---|
 | Project | BloomLog (working title) |
 | Version | 2.0 — Blazor-required plan |
-| Status | Five phases implemented to the locally verifiable limit; all five exit gates remain unverified |
+| Status | Local PostgreSQL-backed MVP flows verified; all five exit gates remain open for remaining criteria |
 | Requirements baseline | [PROJECT_SPECIFICATION.md](PROJECT_SPECIFICATION.md) |
 | Release | Finals-project MVP |
 
@@ -19,15 +19,15 @@ Blazor is mandatory. Use the companion specification’s .NET 10 LTS Blazor Web 
 | Area | Current status | Evidence / blocker |
 |---|---|---|
 | Specification and repository inspection | VERIFIED | Both source-of-truth documents were read in full. The starting repository contained only `docs/`; no prior app code or Git repository existed. |
-| Environment | PARTIALLY VERIFIED | .NET SDK 10.0.402/runtime 10.0.13 verified. PostgreSQL is not responding on localhost; Docker daemon is unavailable. |
+| Environment | VERIFIED for local tests | .NET SDK 10.0.402/runtime 10.0.13 and PostgreSQL 16.16 verified. A temporary cluster and two disposable test databases supported the integration/browser run; Docker daemon is unavailable. |
 | Locked dependency restore | VERIFIED | `dotnet restore BloomLog.slnx --locked-mode` succeeded for both projects. |
-| Phase 1 foundation | PARTIALLY IMPLEMENTED | Blazor solution, CI workflow, package locks, design-time migration and setup docs are present. Release build, formatting and model-diff checks pass; no database migration or CI run was possible. |
-| Phase 2 accounts/shell | IMPLEMENTED BUT UNVERIFIED | Identity routes, profile settings, POST logout and responsive shell are implemented. WAF confirms public account pages and guest protection; registration/login mutation and CSRF behavior need database-backed tests. |
-| Phase 3 journal | IMPLEMENTED BUT UNVERIFIED | Owner-scoped CRUD, validation, privacy transitions, categories and concurrency are implemented. Domain tests pass; PostgreSQL constraints, persistence and cross-user checks were skipped. |
-| Phase 4 garden/community | IMPLEMENTED BUT UNVERIFIED | Derived plants, garden, feed and public profile projection are implemented. Authenticated data views and privacy boundaries were not executed. |
-| Phase 5 release | PARTIALLY IMPLEMENTED | Release build, formatting, 17 tests, model-diff check, vulnerability scan and publish pass. Two PostgreSQL/browser tests were skipped; deployment and backup rehearsal remain outstanding. |
+| Phase 1 foundation | PARTIALLY IMPLEMENTED | Blazor/.NET 10 solution, locked dependencies, PostgreSQL migrations, CI source and setup docs are present. Release build and migration checks pass; CI and an independent clean-clone setup remain. |
+| Phase 2 accounts/shell | PARTIALLY IMPLEMENTED | Registration, login/logout and post-logout protection passed in two isolated browser contexts. Profile settings, lockout/invalid credential edges and CSRF negative tests remain. |
+| Phase 3 journal | PARTIALLY IMPLEMENTED | PostgreSQL constraints and migrations, CRUD, ownership, private/public transitions and category edits passed. Filter/pagination, tampered fields, XSS and browser-level stale-write cases remain. |
+| Phase 4 garden/community | PARTIALLY IMPLEMENTED | Entry-derived plants, public profile/feed updates, deletion and 360 px layout passed. Broader page-boundary and accessibility cases remain. |
+| Phase 5 release | PARTIALLY IMPLEMENTED | 19 tests pass; Release build/publish, migration checks, dependency scan and screenshots are recorded. CI, full style formatting, performance/a11y audits, production operations and live rehearsal remain. |
 
-No item below has been checked solely because code was written. The initial PostgreSQL migration was generated but not applied. PostgreSQL migration commands must use an explicitly disposable or authorized database; the existing scaffold SQLite file was left untouched and excluded from Git. Browser screenshots were inspected interactively at desktop and 360 px widths but were not archived; the authenticated garden and dashboard were not available without PostgreSQL.
+No item below has been checked solely because code was written. The two PostgreSQL migrations were applied and verified only on temporary test databases; PostgreSQL migration commands must use an explicitly disposable or authorized database. The scaffold SQLite file was left untouched and unused. The authenticated dashboard and 360 px garden screenshots are archived in `docs/evidence/` and visually reviewed. See `docs/test-report.md` for detailed results and remaining gaps.
 
 ### Phase summary and effort allocation
 
@@ -90,17 +90,17 @@ A task remains unchecked until verified. Use issue tracking (GitHub Issues or th
 - [ ] P1-01 Review the specification with the team; confirm assignment rubric, deadline, instructor-required technologies, roles and submission format.
 - [ ] P1-02 Freeze mandatory MVP: accounts, journal CRUD, fixed categories, visibility, garden, feed and member profiles. Move follows, ratings, uploads and other optional features to backlog.
 - [ ] P1-03 Confirm public means visible to authenticated members, private means owner-only, and plants are derived from entries. Approve category-to-plant mapping and publication rules.
-- [ ] P1-04 Confirm Blazor requirement, exact .NET SDK, EF Core/Npgsql compatibility, render-mode contract, PostgreSQL and demo environment. Record decisions and pin SDK, NuGet packages and dotnet-ef tool; do not select a different UI framework.
+- [x] P1-04 Confirm Blazor requirement, exact .NET SDK, EF Core/Npgsql compatibility, render-mode contract, PostgreSQL and demo environment. Record decisions and pin SDK, NuGet packages and dotnet-ef tool; do not select a different UI framework.
 - [ ] P1-05 Draw system architecture, data model and key user flows; identify trust boundaries (browser, app, database, staff). Review authorization matrix before writing routes.
 - [ ] P1-06 Draft low-fidelity layouts for landing, accounts, dashboard, journal, entry form/detail, garden, community and profile. Agree navigation, empty states, privacy labels and asset licenses.
 - [ ] P1-07 Define test environments and release scope: local demo versus hosted access. Choose supervised accounts or plan shared-host controls where applicable.
 
 ### 1.2 Repository and development environment
 
-- [ ] P1-08 Initialize Git and solution; scaffold `dotnet new blazor --auth Individual --interactivity Server` with per-component interactivity. Create `Components/Pages`, `Components/Shared`, `Domain`, `Data`, `Services`, test projects, README, docs, `wwwroot` and `.gitignore`. Follow specification §11.1; check template help and provider defaults.
-- [ ] P1-09 Configure PostgreSQL for development and tests; document local setup and a separate test database. Use .NET User Secrets for local connection string and host environment secrets for deployment; document required configuration with dummy examples only.
-- [ ] P1-10 Replace stock DB provider with Npgsql before first applied migration; configure `ApplicationUser : IdentityUser` and `ApplicationDbContext : IdentityDbContext<ApplicationUser>`. Regenerate only unapplied template migrations for PostgreSQL. Commit migrations; verify Identity schema and test DB separately.
-- [ ] P1-11 Implement landing Razor component, `MainLayout`, health endpoint, controlled 404/error pages and environment-specific configuration. Configure static SSR routes and opt-in Interactive Server services/endpoints; keep Identity components static and verify no global render mode. No fake feature pages presented as completed functionality.
+- [x] P1-08 Initialize Git and solution; scaffold `dotnet new blazor --auth Individual --interactivity Server` with per-component interactivity. Create `Components/Pages`, `Components/Shared`, `Domain`, `Data`, `Services`, test projects, README, docs, `wwwroot` and `.gitignore`. Follow specification §11.1; check template help and provider defaults.
+- [x] P1-09 Configure PostgreSQL for development and tests; document local setup and a separate test database. Use .NET User Secrets for local connection string and host environment secrets for deployment; document required configuration with dummy examples only.
+- [x] P1-10 Replace stock DB provider with Npgsql before first applied migration; configure `ApplicationUser : IdentityUser` and `ApplicationDbContext : IdentityDbContext<ApplicationUser>`. Regenerate only unapplied template migrations for PostgreSQL. Commit migrations; verify Identity schema and test DB separately.
+- [x] P1-11 Implement landing Razor component, `MainLayout`, health endpoint, controlled 404/error pages and environment-specific configuration. Configure static SSR routes and opt-in Interactive Server services/endpoints; keep Identity components static and verify no global render mode. No fake feature pages presented as completed functionality.
 - [ ] P1-12 Configure `.editorconfig`, `dotnet format`, analyzers, xUnit, `WebApplicationFactory` and Playwright project. Set up `global.json`, package locks and local tool manifest. CI restores locked dependencies, builds, verifies formatting, starts PostgreSQL, checks pending model changes, applies migrations and runs tests; document Playwright browser install.
 - [ ] P1-13 Create issue board, branch/review rules, and synthetic demo-data strategy. Define how to keep test accounts and production data separate.
 
@@ -170,21 +170,21 @@ A task remains unchecked until verified. Use issue tracking (GitHub Issues or th
 
 ### 3.1 Database and domain logic
 
-- [ ] P3-01 Implement `JournalEntry`: Guid ID, Identity string author FK, title, body, enums, UTC created/updated/published timestamps and Guid concurrency token; private default. Map with EF Core Fluent API.
-- [ ] P3-02 Define six controlled C# category values and visibility values; explicit string conversion, PostgreSQL CHECK constraints, publication invariant, FK and relevant indexes. Reject undefined numeric enum values.
-- [ ] P3-03 Commit migrations; verify both fresh migration and upgrade from Phase 2 database.
-- [ ] P3-04 Build shared EF Core LINQ owner/public scoped query services with projections and `AsNoTracking` for reads. Enforce authorization in `JournalService` using server-derived current user; public queries exclude hidden entries if enabled. Never rely on Razor button visibility.
-- [ ] P3-05 Centralize validation and publication transitions. Assign author from session; validate server-side fields; maintain timezone-aware timestamps; preserve publication date on public text edits and reset it on republishing.
+- [x] P3-01 Implement `JournalEntry`: Guid ID, Identity string author FK, title, body, enums, UTC created/updated/published timestamps and Guid concurrency token; private default. Map with EF Core Fluent API.
+- [x] P3-02 Define six controlled C# category values and visibility values; explicit string conversion, PostgreSQL CHECK constraints, publication invariant, FK and relevant indexes. Reject undefined numeric enum values.
+- [x] P3-03 Commit migrations; verify both fresh migration and upgrade from Phase 2 database.
+- [x] P3-04 Build shared EF Core LINQ owner/public scoped query services with projections and `AsNoTracking` for reads. Enforce authorization in `JournalService` using server-derived current user; public queries exclude hidden entries if enabled. Never rely on Razor button visibility.
+- [x] P3-05 Centralize validation and publication transitions. Assign author from session; validate server-side fields; maintain timezone-aware timestamps; preserve publication date on public text edits and reset it on republishing.
 - [ ] P3-06 Implement atomic create/edit/delete with EF Core; use application-managed Guid concurrency token, compare submitted edit/delete token, regenerate on updates and catch `DbUpdateConcurrencyException`. Return reload/retry message for stale forms. Document duplicate-submit limitations; do not write during component initialization/prerendering.
 
 ### 3.2 Journal features and UI
 
-- [ ] P3-07 Implement static SSR create `EditForm` with unique `FormName`, `[SupplyParameterFromForm]` input DTO, `DataAnnotationsValidator`, domain validation and safe POST/Redirect/GET. Private is default both in UI and server model. Use request-scoped DbContext; no direct EF queries in interactive components.
+- [x] P3-07 Implement static SSR create `EditForm` with unique `FormName`, `[SupplyParameterFromForm]` input DTO, `DataAnnotationsValidator`, domain validation and safe POST/Redirect/GET. Private is default both in UI and server model. Use request-scoped DbContext; no direct EF queries in interactive components.
 - [ ] P3-08 Implement My Journal list (20 entries/page), category and visibility filters, deterministic ordering and helpful empty states. Apply user scope before filtering and pagination.
 - [ ] P3-09 Implement entry detail with owner actions and owner/public read rules. Plain-text rendering safely preserves line breaks without executable HTML.
-- [ ] P3-10 Implement edit: owner only, update permitted fields only, no forged author/creation-date/hidden changes. Explain sharing effect clearly.
-- [ ] P3-11 Implement deletion confirmation and antiforgery-protected POST; use `EditForm` or raw form with `AntiforgeryToken`; no destructive GET. Check owner and concurrency token before deleting.
-- [ ] P3-12 Connect dashboard to real owner counts and recent entries; include create shortcut. Garden preview will be added in Phase 4.
+- [x] P3-10 Implement edit: owner only, update permitted fields only, no forged author/creation-date/hidden changes. Explain sharing effect clearly.
+- [x] P3-11 Implement deletion confirmation and antiforgery-protected POST; use `EditForm` or raw form with `AntiforgeryToken`; no destructive GET. Check owner and concurrency token before deleting.
+- [x] P3-12 Connect dashboard to real owner counts and recent entries; include create shortcut. Garden preview will be added in Phase 4.
 - [ ] P3-13 Use `@page` Guid constraints, `[SupplyParameterFromQuery]`, controlled invalid filter/page handling and `NavigationManager.NotFound()` for inaccessible entries in static SSR before headers commit. Verify real 404 and 400 antiforgery status. Preserve safe DTO fields on validation failure.
 
 ### 3.3 Required tests
@@ -219,7 +219,7 @@ A task remains unchecked until verified. Use issue tracking (GitHub Issues or th
 
 ### 4.1 Virtual garden
 
-- [ ] P4-01 Implement a C# category-to-plant registry with six original/licensed assets and accessible labels; reusable `PlantTile.razor`; no separate plant table or duplicated journal state.
+- [x] P4-01 Implement a C# category-to-plant registry with six original/licensed assets and accessible labels; reusable `PlantTile.razor`; no separate plant table or duplicated journal state.
 - [ ] P4-02 Build My Garden using owner-scoped journal records. One plant per entry UUID; stable ordering, pagination (24 plants/page), optional category filter and empty garden state.
 - [ ] P4-03 Link plants to authorized entry detail. Ensure an inaccessible or deleted entry never remains visible as a plant on subsequent requests.
 - [ ] P4-04 Confirm category edits change visual plant type; text edits do not create duplicates; deletion removes plant; visibility changes affect community garden only. Add real garden preview to dashboard.
@@ -228,9 +228,9 @@ A task remains unchecked until verified. Use issue tracking (GitHub Issues or th
 ### 4.2 Community feed and profiles
 
 - [ ] P4-06 Implement member-only Community feed with public-scoped entries, excerpts, authors, categories, pagination and optional category filter. Sort newest publication first; use stable tie-breaking.
-- [ ] P4-07 Implement `/members/{username}` public projection: handle, display name, public entries, public-only plant list/count. Use the public projection even when owner opens their community profile.
+- [x] P4-07 Implement `/members/{username}` public projection: handle, display name, public entries, public-only plant list/count. Use the public projection even when owner opens their community profile.
 - [ ] P4-08 Ensure public-to-private transition immediately removes the entry, plant, excerpt and associated counts from future community responses. Disable shared caching of personalized/protected pages; use fresh requests for protected navigation and test back/forward behavior. Already viewed/copied content cannot be retracted.
-- [ ] P4-09 If shared online access outside the supervised demo is planned, implement FR-12 staff-only hide/restore actions and audit metadata; hide content across feed/profile/garden/detail, preserve owner access, provide a manual reporting channel and enforce login/register throttling. Otherwise document the supervised demo restriction.
+- [x] P4-09 If shared online access outside the supervised demo is planned, implement FR-12 staff-only hide/restore actions and audit metadata; hide content across feed/profile/garden/detail, preserve owner access, provide a manual reporting channel and enforce login/register throttling. Otherwise document the supervised demo restriction.
 - [ ] P4-10 Integrate all navigation, link states, validation, mobile layouts, landing explanation, privacy copy and consistent empty/error states.
 
 ### 4.3 Integration verification
@@ -278,9 +278,9 @@ A task remains unchecked until verified. Use issue tracking (GitHub Issues or th
 
 ### 5.3 Documentation and finals deliverables
 
-- [ ] P5-12 Finalize README with purpose, architecture, prerequisites, environment variables, installation, migration, test and run commands, demo seed procedure and known limitations.
-- [ ] P5-13 Update spec, diagrams and decision log to match actual implementation; identify deferred features honestly.
-- [ ] P5-14 Prepare test report showing cases, expected/actual results, environment, commit, evidence and unresolved defects. Include privacy and garden consistency tests.
+- [x] P5-12 Finalize README with purpose, architecture, prerequisites, environment variables, installation, migration, test and run commands, demo seed procedure and known limitations.
+- [x] P5-13 Update spec, diagrams and decision log to match actual implementation; identify deferred features honestly.
+- [x] P5-14 Prepare test report showing cases, expected/actual results, environment, commit, evidence and unresolved defects. Include privacy and garden consistency tests.
 - [ ] P5-15 Prepare finals slides or presentation outline, screenshots, demo script, contribution summary and short architecture explanation. Only include features actually implemented.
 - [ ] P5-16 Rehearse demo with fictional entries, two separate browser sessions, and a backup local scenario. Verify presentation accounts before demo; never include real private journal content.
 - [ ] P5-17 Tag the verified release (e.g., `v1.0.0-mvp`) and provide repository, setup guide, deployed URL if applicable, test report and final documentation. Record sign-off and handover.
@@ -366,23 +366,23 @@ Update this table only when evidence exists. Store evidence in `docs/test-report
 
 | Gate | Status | Owner / reviewer | Commit / evidence | Date |
 |---|---|---|---|---|
-| G1 — Foundation | PARTIALLY IMPLEMENTED; NOT PASSED | TBD | SDK verified; restore, migration, CI and clean setup blocked | 2026-12-07 |
-| G2 — Authentication | IMPLEMENTED BUT UNVERIFIED; NOT PASSED | TBD | Source added; HTTP/auth/CSRF tests not run | 2026-12-07 |
-| G3 — Journal | IMPLEMENTED BUT UNVERIFIED; NOT PASSED | TBD | Source added; PostgreSQL migration and integrity tests not run | 2026-12-07 |
-| G4 — Garden + Community | IMPLEMENTED BUT UNVERIFIED; NOT PASSED | TBD | Source added; two-user runtime verification not run | 2026-12-07 |
-| G5 — Release | PARTIALLY IMPLEMENTED; NOT PASSED | TBD | Documentation drafted; build, browser, publish and rehearsal pending | 2026-12-07 |
+| G1 — Foundation | PARTIALLY IMPLEMENTED; NOT PASSED | TBD | Locked restore, Release build, PostgreSQL fresh/upgrade migrations and model diff passed; CI and independent clean-clone setup remain | 2026-12-07 |
+| G2 — Authentication | PARTIALLY IMPLEMENTED; NOT PASSED | TBD | Two-user registration/login/logout and protected-route browser flow passed; CSRF negative, return-URL, lockout and settings cases remain | 2026-12-07 |
+| G3 — Journal | PARTIALLY IMPLEMENTED; NOT PASSED | TBD | PostgreSQL constraints, owner checks, CRUD and visibility transitions passed; filter/pagination and security edge cases remain | 2026-12-07 |
+| G4 — Garden + Community | PARTIALLY IMPLEMENTED; NOT PASSED | TBD | Two-user feed/profile privacy, plant changes, deletion and 360 px layout passed; full edge-case/accessibility matrix remains | 2026-12-07 |
+| G5 — Release | PARTIALLY IMPLEMENTED; NOT PASSED | TBD | 19 tests, Release build/publish, migration checks and screenshot review passed; CI, full formatter, backup/restore, production and live rehearsal remain | 2026-12-07 |
 
 ### Release checklist
 
 - [ ] Required requirements accepted against specification.
 - [ ] Regression and security tests executed; CI green.
 - [ ] No critical/high release-blocking defects.
-- [ ] Database migrations and data integrity verified.
+- [x] Database migrations and data integrity verified on disposable PostgreSQL test databases.
 - [ ] Deployment scope and relevant security controls verified.
 - [ ] Fresh setup and demo rehearsal completed.
 - [ ] Project documentation, screenshots, citations/asset licenses and contribution summary complete.
 - [ ] Final release tag, known limitations and team sign-off recorded.
 
-### Immediate next action
+### Remaining work before an unrestricted release
 
-Begin Phase 1 by confirming the instructor's exact .NET/Blazor requirements, deadline, group capacity, database/hosting constraints and privacy interpretation. Assign task owners and create issues from the numbered work items. Do not start feature implementation before G1 establishes the shared baseline.
+Run the GitHub Actions workflow and complete full formatter verification; add and execute CSRF-negative, unsafe-return-URL, inactive-account, tampered-ownership, XSS and browser-level stale-write tests; finish keyboard/contrast/tablet review and load testing; configure and rehearse backup/restore and production hosting; implement moderation/account-recovery controls before enabling unrestricted registration; then rehearse the finals presentation and record handoff evidence. The verified local browser flow is documented in `docs/test-report.md` and is suitable for a supervised demo with PostgreSQL and fictional accounts.

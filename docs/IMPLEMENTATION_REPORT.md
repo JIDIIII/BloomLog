@@ -1,93 +1,105 @@
 # BloomLog implementation report
 
-Updated 2026-12-07. This report distinguishes implementation from runtime verification.
+Updated 2026-12-07. Status reflects implementation and evidence from this development run.
 
 ## Executive summary
 
-The five-phase MVP implementation is in the workspace: a .NET 10 Blazor Web App with Identity, PostgreSQL persistence, private-first journal flows, derived garden plants, community pages, tests, CI configuration and setup/demo documentation. The locally verifiable checks pass: locked restore, Release build, formatting, 17 automated tests, migration model-diff check, dependency advisory scan and Release publish. PostgreSQL is unavailable in this environment, so the migration was generated but not applied; database-backed tests and the two-member Playwright flow were skipped. The app is **not yet operationally or deployment ready**.
+BloomLog is implemented as a Blazor Web App on .NET 10 with Identity, PostgreSQL persistence, private-first journals, derived gardens, a member-only community feed and public member profiles. The complete local MVP flow was exercised against a temporary PostgreSQL 16 cluster: all 19 automated tests passed, including a two-account Playwright run. The application builds and publishes in Release, both migrations apply, and desktop/mobile screenshots are saved in `docs/evidence/`.
 
-## Overall status
+The local finals demonstration is ready for the tested flows when supplied a configured PostgreSQL database. The project is **not ready for unrestricted public deployment**: moderation, account recovery, production hosting controls and backup/restore work remain. GitHub Actions was configured but not run. Full solution `dotnet format` hung in this environment; the folder-based whitespace check passed.
 
-| Phase | Status | Evidence and remaining verification |
+## Overall project status
+
+| Phase | Status | Evidence and remaining work |
 |---|---|---|
-| 1 — Planning and Engineering Foundation | PARTIALLY IMPLEMENTED | Specification reviewed; .NET 10/Npgsql stack, solution, locked packages, initial migration, CI and documentation are present. Build/format/model-diff pass. No live PostgreSQL setup or CI run. |
-| 2 — Authentication and Application Shell | IMPLEMENTED BUT UNVERIFIED | Registration, login, POST logout, profile settings and responsive shell implemented. HTTP tests and browser inspection verify guest pages and protected-route redirect; account mutations, cookie lifecycle and antiforgery still need the database-backed flow. |
-| 3 — Journal and Data Integrity | IMPLEMENTED BUT UNVERIFIED | Domain rules, owner-scoped services, CRUD pages, validation, publication transitions, concurrency and PostgreSQL constraints/migration implemented. Unit/model tests pass; database persistence, actual constraints and Alice/Bob isolation were not executed. |
-| 4 — Virtual Garden and Community | IMPLEMENTED BUT UNVERIFIED | Entry-derived plants, owner garden, paged community feed and public member projection implemented. Authenticated rendering and privacy behavior across users remain unverified. |
-| 5 — Quality Assurance, Deployment and Presentation | PARTIALLY IMPLEMENTED | Release build, format, 17 automated tests, advisory scan and publish pass; CI and demo instructions are present. PostgreSQL/browser suites, backup restore, production hosting and full demo rehearsal remain outstanding. |
+| 1 — Planning and Engineering Foundation | PARTIALLY IMPLEMENTED | Specification/roadmap reviewed; .NET 10, Npgsql, locked packages, two migrations, CI source and setup docs are present. PostgreSQL migration paths and Release build passed; independent clean-clone setup and CI execution remain. |
+| 2 — Authentication and Application Shell | PARTIALLY IMPLEMENTED | Registration, login, logout and protected-route behavior passed in the two-account browser flow. Profile settings, CSRF rejection, unsafe return URL, lockout and inactive-account cases need dedicated tests. |
+| 3 — Journal and Data Integrity | PARTIALLY IMPLEMENTED | PostgreSQL constraints/migrations, create/edit/delete, ownership checks, private/public transitions and category updates passed. Filter/pagination edges, tampered fields, XSS and browser-level stale-write conflicts remain unverified. |
+| 4 — Virtual Garden and Community | PARTIALLY IMPLEMENTED | Garden reflects entries/category/deletion; feed and public-profile visibility changes passed with two accounts. Multi-page, inactive-user, cache-history and broader accessibility cases remain. |
+| 5 — Quality Assurance, Deployment and Presentation | PARTIALLY IMPLEMENTED | 19/19 tests, Release build/publish, migration checks, dependency scan and screenshots passed. CI, full formatter, accessibility/load audits, production deployment, backup/restore and a live presentation rehearsal remain. |
 
 ## Requirements traceability
 
-| Requirement | Implementation | Status |
+| Requirement | Status | Evidence / remaining gap |
 |---|---|---|
-| FR-01 Register account | Identity registration, normalized handle, password policy and duplicate handling | IMPLEMENTED BUT UNVERIFIED — registration POST not exercised against PostgreSQL |
-| FR-02 Login/logout | Identity cookie login, protected routes and antiforgery-protected POST logout | IMPLEMENTED BUT UNVERIFIED — guest redirect verified; cookie mutation/CSRF flow not run |
-| FR-03 Journal CRUD | Static SSR create/read/edit/confirmed delete; current-user ownership in services | IMPLEMENTED BUT UNVERIFIED — database CRUD flow not run |
-| FR-04 Categories and filters | Six fixed categories; owner journal filters, stable sorting and pagination | IMPLEMENTED BUT UNVERIFIED — domain/category tests pass; persisted query flow not run |
-| FR-05 Visibility | Private default; publish/unpublish transitions; owner/public read scopes | IMPLEMENTED BUT UNVERIFIED — domain transition tests pass; cross-user requests not run |
-| FR-06 Garden | One plant view per entry; category mapping; owner/public garden projections | IMPLEMENTED BUT UNVERIFIED — mapping test passes; persisted garden changes not run |
-| FR-07 Community feed | Authenticated, paginated public-entry feed | IMPLEMENTED BUT UNVERIFIED — service/browser data flow not run |
-| FR-08 Profile | Owner display-name settings and public-only member projection | IMPLEMENTED BUT UNVERIFIED — database-backed profile flows not run |
-| FR-09 Dashboard | Owner counts, recent entries, garden preview and create shortcut | IMPLEMENTED BUT UNVERIFIED — requires PostgreSQL-backed user data |
-| FR-10 UX and accessibility | Responsive original styles, labels, focus styles, empty/error states and reduced-motion handling | PARTIALLY VERIFIED — guest pages visually inspected on desktop and at 360 px; authenticated layouts, keyboard and contrast audit remain |
-| FR-11 Deployment readiness | Setup guide, CI workflow, fictional seed path, generated migration and Release publish | PARTIALLY IMPLEMENTED — migration/app startup and CI have not run with PostgreSQL |
-| FR-12 Shared-host moderation | Not included for the documented supervised/local demo scope | NOT IMPLEMENTED — required before unrestricted shared posting |
-| NFR-01 Privacy | Server-derived current user, owner-scoped queries and public-only projections | IMPLEMENTED BUT UNVERIFIED — two-user tests skipped |
-| NFR-02 Security | Identity, antiforgery pipeline, parameterized EF, output encoding, cookie configuration and no-store for signed-in pages | IMPLEMENTED BUT UNVERIFIED — complete mutation/security regression remains |
-| NFR-03 Reliability and integrity | Domain validation, constraints, concurrency token, owner checks and migration | PARTIALLY VERIFIED — domain/model tests pass; PostgreSQL behavior not run |
-| NFR-04 Performance | Feed/list/garden pagination and indexes | IMPLEMENTED BUT UNVERIFIED — no seeded workload or latency benchmark run |
-| NFR-05 Accessibility | Semantic forms, labels, focus and responsive styles | PARTIALLY VERIFIED — no complete keyboard/contrast audit |
-| NFR-06 Maintainability | Locked dependencies, editorconfig, formatting, migration and CI source | PARTIALLY VERIFIED — local checks pass; CI not executed |
-| NFR-07 Recoverability | Documentation describes backup expectations | NOT IMPLEMENTED — no hosted database or backup/restore rehearsal |
-| NFR-08 Deployment | Release artifact and production configuration guidance | PARTIALLY IMPLEMENTED — publish passes; host, HTTPS/proxy, persistent keys and production smoke tests remain |
+| FR-01 Registration | VERIFIED | Alice and Bob registered through the production Identity form in isolated browser contexts. Duplicate/weak-password edge cases are not part of the browser run. |
+| FR-02 Login/logout | VERIFIED | Login, logout, protected route redirect after logout and login again passed. CSRF-specific negative tests and unsafe return URLs remain. |
+| FR-03 Journal CRUD | VERIFIED | Create, read, edit and confirmed delete passed with persistent PostgreSQL storage and owner checks. |
+| FR-04 Categories and filters | PARTIALLY IMPLEMENTED | Six categories and category-to-plant behavior are implemented and the edit flow passed; query filters, pagination and invalid-filter cases need dedicated coverage. |
+| FR-05 Visibility | VERIFIED | New entries default private; publish/unpublish changed the community response and made a private direct URL return 404. |
+| FR-06 Virtual garden | VERIFIED | One derived plant per entry; category update changed the profile/garden plant, and deletion removed the entry/plant. |
+| FR-07 Community feed | VERIFIED | Bob saw Alice's public content and not private content; transitions were visible on fresh requests. |
+| FR-08 Profiles | PARTIALLY IMPLEMENTED | Public-only member profile behavior passed. Owner display-name settings were implemented but not exercised in the browser flow. |
+| FR-09 Dashboard | VERIFIED | PostgreSQL-backed counts, recent entries and plant preview appeared in the captured dashboard. |
+| FR-10 UX/accessibility | PARTIALLY IMPLEMENTED | Original responsive styling was visually inspected at 1440 px and 360 px; the mobile page had no horizontal overflow. Tablet, full keyboard, contrast and assistive-technology reviews remain. |
+| FR-11 Release readiness | PARTIALLY IMPLEMENTED | Setup docs, PostgreSQL migrations, Release build/publish and local browser flow pass. CI and host-specific startup are unverified. |
+| FR-12 Shared-host moderation | NOT IMPLEMENTED | The project is scoped to a supervised/local finals demo. Moderation and reporting are required before unrestricted public posting. |
+| NFR-01 Privacy | VERIFIED for tested paths | Server-side owner/public query boundaries, private direct URL and non-owner edit 404, plus publish/unpublish feed behavior passed. Other tampering paths remain. |
+| NFR-02 Security | PARTIALLY IMPLEMENTED | Identity hashing/lockout, antiforgery forms, owner checks, EF parameterization and encoding protections are implemented. CSRF negative, XSS, safe-return-url and inactive-account audits remain. |
+| NFR-03 Reliability/integrity | PARTIALLY IMPLEMENTED | PostgreSQL constraints/indexes/FK, publication invariants and domain concurrency token passed their tests. End-to-end stale database conflict testing remains. |
+| NFR-04 Performance | IMPLEMENTED BUT UNVERIFIED | Bounded pagination and indexes exist; no workload benchmark was run. |
+| NFR-05 Accessibility | PARTIALLY IMPLEMENTED | Semantic labels, visible focus and mobile reflow are present; full keyboard and contrast audit remains. |
+| NFR-06 Maintainability | VERIFIED for local checks | Locked restore and Release build passed; folder-based whitespace check passed. Full solution style formatter stalled. |
+| NFR-07 Recoverability | NOT IMPLEMENTED | Backup/restore was not configured or rehearsed. |
+| NFR-08 Deployment | PARTIALLY IMPLEMENTED | Release artifact and environment guidance exist; production host, HTTPS/proxy, persistent key storage and production smoke test remain. |
 
-## Implemented features
+## Implemented application
 
-- Handle/password accounts through ASP.NET Core Identity; secure cookie configuration, lockout and POST logout.
-- Authenticated dashboard, private-first journal create/read/edit/delete, fixed categories and visibility filters.
-- Six category-to-plant mappings and entry-derived owner gardens; no separately persisted plant records.
-- Member-only community feed and profiles using public-only entry projections.
-- Server-side ownership/active-account checks, optimistic concurrency token, validation, UTC timestamps, PostgreSQL checks/indexes and private no-store response headers for authenticated requests.
-- Original CSS-based botanical visual identity, responsive shell, accessible labels/focus treatment and per-component Interactive Server category guide.
-- Fictional Development-only Alice/Bob seed option, xUnit/WAF tests, opt-in PostgreSQL migration test, two-context Playwright scenario and PostgreSQL-backed GitHub Actions workflow.
+- ASP.NET Core Identity registration, login, lockout and antiforgery-protected POST logout; display-name settings.
+- Authenticated dashboard, journal list and filters, static SSR entry creation/detail/edit/delete, server validation and private-by-default behavior.
+- Six fixed categories, UTC timestamps, publication timestamps, optimistic concurrency token and PostgreSQL constraints/indexes.
+- One category-mapped plant per journal entry, derived at read time; owner garden, public garden projection, paged community feed and public member pages.
+- Current-user ownership enforcement in scoped services, active-account checks, public-only projections and safe plain-text rendering.
+- Original CSS botanical design, responsive navigation/cards/forms, accessible labels/focus states, reduced-motion behavior and a presentation-only Interactive Server plant guide.
+- Development-only fictional seed command, unit/domain tests, `WebApplicationFactory` tests, real PostgreSQL migration checks, isolated-context Playwright flow, GitHub Actions source and demo documentation.
 
 ## Technology stack and architecture
 
-- ASP.NET Core Blazor Web App, Razor Components, C#, .NET 10 (`net10.0`), SDK 10.0.402.
-- Static SSR for account and data routes; only the static category guide opts into Interactive Server rendering.
-- ASP.NET Core Identity; EF Core/Identity EF 10.0.15; Npgsql EF provider 10.0.4; PostgreSQL 16 target.
+- ASP.NET Core Blazor Web App, C#, Razor Components and .NET 10 (`net10.0`); SDK 10.0.402/runtime 10.0.13.
+- Static SSR for account and journal routes; Interactive Server only for the static garden guide.
+- ASP.NET Core Identity; EF Core 10.0.15; Npgsql EF provider 10.0.4; PostgreSQL 16.16 in verification.
 - xUnit, `WebApplicationFactory` 10.0.13 and Microsoft Playwright 1.64.1.
-- Modular monolith: Razor pages call scoped services; services enforce authorization and query projections; EF Core persists one journal record per entry. Plants are derived views.
+- Modular monolith: Razor pages call scoped application services; services derive the authenticated user and enforce owner/public scopes; EF Core persists a single `JournalEntry`. Plants are projections, never separate records.
 
 ## Database and migration status
 
-- Generated migration: `20261207104915_InitialPostgreSql` under `src/BloomLog.Web/Data/Migrations/`.
-- `dotnet ef migrations has-pending-model-changes` reports no changes since the generated migration.
-- The migration has **not** been applied. `localhost:5432` has no responding PostgreSQL server and Docker's daemon is unavailable. The migration list could identify the generated migration but could not query applied status.
-- The application's configured provider is PostgreSQL. The scaffold SQLite file was left untouched, is ignored by Git and is not used as an application/test database.
+- Migrations: `20261207104915_InitialPostgreSql` and `20261207112444_IdentitySchemaV2` under `src/BloomLog.Web/Data/Migrations/`.
+- Fresh and upgrade migrations were applied against disposable PostgreSQL test databases. `bloomlog_test` records both migrations in `__EFMigrationsHistory`; the migration test verified category, visibility and publication constraints, required indexes and owner-delete cascade behavior.
+- `dotnet ef migrations has-pending-model-changes` reports no pending model changes.
+- PostgreSQL is the application's configured database. No SQLite or in-memory application database is used. The ignored scaffold SQLite file was preserved and unused.
+- No pre-existing or production database was modified. The temporary test cluster/database is not a deployment target.
 
-## Build, tests and release evidence
+## Build, test and release results
 
 - `dotnet restore BloomLog.slnx --locked-mode`: passed.
-- `dotnet build BloomLog.slnx -c Release --no-restore`: passed, 0 warnings and 0 errors.
-- `dotnet format BloomLog.slnx --verify-no-changes --no-restore`: passed.
-- `dotnet test BloomLog.slnx -c Release --no-build`: 17 passed, 0 failed, 2 skipped. Skips: PostgreSQL migration test and two-member Playwright flow.
-- `dotnet ef migrations has-pending-model-changes`: passed; no pending model changes.
+- `dotnet build BloomLog.slnx -c Release --no-restore --disable-build-servers -m:1`: passed, 0 warnings and 0 errors.
+- `dotnet test tests/BloomLog.Tests/BloomLog.Tests.csproj -c Release --no-build`: **19 passed, 0 failed, 0 skipped**.
+- The browser test passed registration, private/public creation, private direct-URL 404, non-owner edit 404, visibility changes, category/plant update, public profile/feed, confirmation delete, mobile garden, interactive guide, logout, protected-route redirect and login again.
+- `dotnet ef migrations list` and `__EFMigrationsHistory`: both migrations present/applied; `has-pending-model-changes`: no changes.
+- `dotnet format whitespace --folder . --verify-no-changes`: passed. Full solution `dotnet format ... --verify-no-changes` stalled without output and was interrupted; no full-style-pass claim is made.
 - `dotnet list BloomLog.slnx package --vulnerable --include-transitive`: no vulnerable packages reported by the active NuGet source.
-- `dotnet publish src/BloomLog.Web/BloomLog.Web.csproj -c Release --no-restore`: passed.
-- Browser inspection: landing, register and login rendered; guest access to Community redirected to login. Desktop landing and 360 px registration layouts were captured and reviewed interactively, but not saved as files. No authenticated dashboard/garden screenshot exists.
-- PostgreSQL migration application, registration/login mutation, two-user privacy, garden updates, browser CRUD flow, CI execution, backup/restore and production startup were not verified.
+- `dotnet publish src/BloomLog.Web/BloomLog.Web.csproj -c Release --no-restore -o artifacts/publish`: passed.
+- Screenshots: [desktop dashboard](evidence/bloomlog-desktop-dashboard.png), [360 px mobile garden](evidence/bloomlog-mobile-garden.png). Both were reviewed; the mobile test asserted no horizontal overflow.
 
-## Setup and finals demonstration
+## Key files
 
-Follow [README.md](../README.md) for prerequisites, User Secrets, PostgreSQL setup, migrations, startup, tests and publish commands. Use [demo-script.md](demo-script.md) only with a disposable database and fictional accounts; the full walkthrough needs PostgreSQL and the skipped Playwright/browser flow should be completed before presenting it as rehearsed.
+- `src/BloomLog.Web/Program.cs` — service configuration, Identity, middleware and endpoints.
+- `src/BloomLog.Web/Domain/JournalEntry.cs` and `PlantRegistry.cs` — entry rules and derived plant mapping.
+- `src/BloomLog.Web/Services/JournalService.cs` — owner/public data scopes and journal operations.
+- `src/BloomLog.Web/Data/ApplicationDbContext.cs` and `Data/Migrations/` — PostgreSQL model and schema history.
+- `tests/BloomLog.Tests/` — domain, HTTP, PostgreSQL and browser tests.
+- `docs/test-report.md`, `docs/decisions.md`, `docs/demo-script.md` and `docs/evidence/` — evidence and handoff.
 
-During this run the guest-only preview was available at `http://127.0.0.1:5080/`; it used a placeholder connection string and did not establish a database connection. Do not treat that URL as a functioning journal demo.
+## Startup and finals demonstration
 
-## Blockers and deployment assessment
+Follow [README.md](../README.md) to configure PostgreSQL and User Secrets, apply migrations and start the app. Use a disposable database and the Development-only fictional seed option or fresh fictional test accounts. The verified browser run used `http://127.0.0.1:5080`; that temporary app is stopped and the URL is not currently served.
 
-- No PostgreSQL service is running or available locally; the Docker daemon cannot be reached. This blocks migration application, database constraints, account/session persistence, CRUD integration, garden/feed data, two-user privacy verification and the Playwright end-to-end flow.
-- The GitHub Actions workflow is implemented but has not been run.
-- Account recovery/email verification, FR-12 moderation, production hosting/proxy configuration, persistent Data Protection key storage, backup/restore and production smoke checks are not implemented or verified.
+For the demo, show the dashboard, My Journal, My Garden, then sign in as a second fictional member to inspect Community and a public member profile. Publish and privatize an entry, demonstrate the direct private URL returning 404, change its category and delete it. See [demo-script.md](demo-script.md). The automated end-to-end flow passed; a live presentation rehearsal was not performed.
 
-**Deployment readiness: NOT READY.** The code compiles and publishes, but database-backed acceptance and operational safeguards remain unverified or unfinished. Start by providing a disposable PostgreSQL 16 instance, then run the instructions in README and complete CI and the two-user browser flow before the finals demo.
+## Known limitations and deployment assessment
+
+- FR-12 moderation/reporting, account recovery/email verification, backup/restore and production operations are not implemented or verified.
+- CI is configured but GitHub Actions was not run. Full formatter verification, performance/load tests, tablet/a11y audits, production proxy/HTTPS/key persistence and production smoke tests remain outstanding.
+- Some roadmap security negatives (CSRF 400, unsafe return URLs, inactive accounts, tampered ownership and browser-level stale database conflicts) need additional tests.
+
+**Final assessment: Local finals-demo flows are verified; unrestricted public deployment is NOT READY.**

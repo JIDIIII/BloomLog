@@ -1,0 +1,44 @@
+.legend-panel {
+    margin: 12px 0 32px;
+    padding: 19px 21px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: rgba(255, 254, 250, .65);
+}
+
+.legend-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.legend-heading .eyebrow { margin-bottom: 3px; }
+.legend-heading h2 { margin: 0; font-size: 20px; }
+
+.legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 25px;
+    margin-top: 19px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+.legend-symbol { font-size: 24px; }
+.legend-note { margin: 14px 0 0; font-size: 12px; }
+
+@media (max-width: 620px) {
+    .legend-panel { padding: 15px; }
+    .legend-heading h2 { font-size: 18px; }
+    .legend-heading .button { min-height: 38px; padding: 8px 10px; font-size: 11px; }
+    .legend-items { gap: 12px 16px; }
+    .legend-item { font-size: 11px; }
+    .legend-symbol { font-size: 21px; }
+}

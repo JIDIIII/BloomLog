@@ -2,6 +2,7 @@
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 @using BloomLog.Web.Data
 @using BloomLog.Web.Domain
 
@@ -71,7 +72,20 @@
             IsActive = true,
             CreatedAt = DateTimeOffset.UtcNow
         };
-        var result = await UserManager.CreateAsync(user, Input.Password);
+        IdentityResult result;
+        try
+        {
+            result = await UserManager.CreateAsync(user, Input.Password);
+        }
+        catch (DbUpdateException)
+        {
+            if (await UserManager.FindByNameAsync(handle) is null)
+                throw;
+
+            errorMessage = "That handle is already in use. Try another one.";
+            return;
+        }
+
         if (!result.Succeeded)
         {
             errorMessage = result.Errors.Any(error => error.Code.Contains("Duplicate", StringComparison.OrdinalIgnoreCase))

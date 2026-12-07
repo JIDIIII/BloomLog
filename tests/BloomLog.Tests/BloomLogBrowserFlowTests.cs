@@ -25,12 +25,14 @@ public sealed class BloomLogBrowserFlowTests
             var suffix = Guid.NewGuid().ToString("N")[..7];
             var aliceHandle = $"alice_{suffix}";
             var bobHandle = $"bob_{suffix}";
+            var privateTitle = $"My Reading Notes {suffix}";
+            var publicTitle = $"Weekend Movie {suffix}";
 
             await RegisterAsync(alice, baseUrl, aliceHandle, password);
-            await CreateEntryAsync(alice, "My Reading Notes", "Private reading notes for a quiet afternoon.", "Book", "Private");
+            await CreateEntryAsync(alice, privateTitle, "Private reading notes for a quiet afternoon.", "Book", "Private");
             var privateEntryUrl = alice.Url;
             var privateEntryId = EntryId(privateEntryUrl);
-            await CreateEntryAsync(alice, "Weekend Movie", "A gentle story and a walk home beneath the evening sky.", "Movie", "Public");
+            await CreateEntryAsync(alice, publicTitle, "A gentle story and a walk home beneath the evening sky.", "Movie", "Public");
             var publicEntryUrl = alice.Url;
             var publicEntryId = EntryId(publicEntryUrl);
 
@@ -41,8 +43,8 @@ public sealed class BloomLogBrowserFlowTests
 
             await RegisterAsync(bob, baseUrl, bobHandle, password);
             await bob.GotoAsync(new Uri(new Uri(baseUrl), "/community").ToString());
-            await Expect(bob.GetByText("Weekend Movie")).ToBeVisibleAsync();
-            await Expect(bob.GetByText("My Reading Notes")).Not.ToBeVisibleAsync();
+            await Expect(bob.GetByText(publicTitle)).ToBeVisibleAsync();
+            await Expect(bob.GetByText(privateTitle)).Not.ToBeVisibleAsync();
 
             var privateResponse = await bob.GotoAsync(privateEntryUrl);
             Assert.NotNull(privateResponse);
@@ -51,26 +53,34 @@ public sealed class BloomLogBrowserFlowTests
             Assert.NotNull(editResponse);
             Assert.Equal(404, editResponse.Status);
 
-            await alice.GotoAsync(new Uri(new Uri(baseUrl), $"/entries/{privateEntryId}/edit").ToString());
+            var ownerEditResponse = await alice.GotoAsync(new Uri(new Uri(baseUrl), $"/entries/{privateEntryId}/edit").ToString());
+            Assert.NotNull(ownerEditResponse);
+            Assert.Equal(200, ownerEditResponse.Status);
             await alice.Locator("#entry-visibility").SelectOptionAsync("Public");
             await alice.GetByRole(AriaRole.Button, new() { Name = "Save changes" }).ClickAsync();
-            await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/entries/"));
+            await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex($"/entries/{privateEntryId}$"));
             await bob.GotoAsync(new Uri(new Uri(baseUrl), "/community").ToString());
-            await Expect(bob.GetByText("My Reading Notes")).ToBeVisibleAsync();
+            await Expect(bob.GetByText(privateTitle)).ToBeVisibleAsync();
 
-            await alice.GotoAsync(new Uri(new Uri(baseUrl), $"/entries/{publicEntryId}/edit").ToString());
+            var categoryEditResponse = await alice.GotoAsync(new Uri(new Uri(baseUrl), $"/entries/{publicEntryId}/edit").ToString());
+            Assert.NotNull(categoryEditResponse);
+            Assert.Equal(200, categoryEditResponse.Status);
+            Assert.Equal(publicTitle, await alice.Locator("#entry-title").InputValueAsync());
+            Assert.Equal(publicEntryId.ToString(), await alice.Locator("input[name='Input.Id']").InputValueAsync());
+            Assert.Equal("Public", await alice.Locator("#entry-visibility").InputValueAsync());
+            Assert.Equal("Public", await alice.Locator("form.form-stack").EvaluateAsync<string>("form => String(new FormData(form).get('Input.Visibility') ?? '<missing>')"));
             await alice.Locator("#entry-category").SelectOptionAsync("Game");
             await alice.GetByRole(AriaRole.Button, new() { Name = "Save changes" }).ClickAsync();
-            await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/entries/"));
+            await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex($"/entries/{publicEntryId}$"));
             await bob.GotoAsync(new Uri(new Uri(baseUrl), $"/members/{aliceHandle}").ToString());
             await Expect(bob.GetByText("Games").First).ToBeVisibleAsync();
 
             await alice.GotoAsync(new Uri(new Uri(baseUrl), $"/entries/{privateEntryId}/edit").ToString());
             await alice.Locator("#entry-visibility").SelectOptionAsync("Private");
             await alice.GetByRole(AriaRole.Button, new() { Name = "Save changes" }).ClickAsync();
-            await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/entries/"));
+            await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex($"/entries/{privateEntryId}$"));
             await bob.GotoAsync(new Uri(new Uri(baseUrl), "/community").ToString());
-            await Expect(bob.GetByText("My Reading Notes")).Not.ToBeVisibleAsync();
+            await Expect(bob.GetByText(privateTitle)).Not.ToBeVisibleAsync();
             var privateAgain = await bob.GotoAsync(privateEntryUrl);
             Assert.NotNull(privateAgain);
             Assert.Equal(404, privateAgain.Status);
@@ -80,7 +90,7 @@ public sealed class BloomLogBrowserFlowTests
             await alice.GetByRole(AriaRole.Button, new() { Name = "Delete entry" }).ClickAsync();
             await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/journal"));
             await bob.GotoAsync(new Uri(new Uri(baseUrl), "/community").ToString());
-            await Expect(bob.GetByText("Weekend Movie")).Not.ToBeVisibleAsync();
+            await Expect(bob.GetByText(publicTitle)).Not.ToBeVisibleAsync();
 
             await alice.SetViewportSizeAsync(360, 800);
             await alice.GotoAsync(new Uri(new Uri(baseUrl), "/garden").ToString());
@@ -93,8 +103,19 @@ public sealed class BloomLogBrowserFlowTests
 
             await alice.GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
             await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/$"));
-            await alice.GotoAsync(new Uri(new Uri(baseUrl), "/journal").ToString());
+            var restrictedJournalResponse = await alice.GotoAsync(new Uri(new Uri(baseUrl), "/journal").ToString());
+            Assert.NotNull(restrictedJournalResponse);
+            Assert.Equal(200, restrictedJournalResponse.Status);
+            Assert.Contains("/Account/Login", alice.Url);
             await Expect(alice.GetByRole(AriaRole.Heading, new() { Name = "Return to your garden" })).ToBeVisibleAsync();
+            await alice.GotoAsync(new Uri(new Uri(baseUrl), "/Account/Login").ToString());
+            await alice.GetByLabel("Handle").FillAsync(aliceHandle);
+            await alice.GetByLabel("Password").FillAsync(password);
+            await alice.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
+            await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/dashboard$"));
+            await Expect(alice.GetByText("Total entries")).ToBeVisibleAsync();
+            await alice.GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
+            await alice.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/$"));
         }
         finally
         {
@@ -107,7 +128,7 @@ public sealed class BloomLogBrowserFlowTests
     {
         await page.GotoAsync(new Uri(new Uri(baseUrl), "/Account/Register").ToString());
         await page.GetByLabel("Handle").FillAsync(handle);
-        await page.GetByLabel("Password").FillAsync(password);
+        await page.GetByLabel("Password", new() { Exact = true }).FillAsync(password);
         await page.GetByLabel("Confirm password").FillAsync(password);
         await page.GetByRole(AriaRole.Button, new() { Name = "Create account" }).ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/dashboard$"));

@@ -75,7 +75,7 @@ pwsh tests/BloomLog.Tests/bin/Debug/net10.0/playwright.ps1 install chromium
 dotnet test tests/BloomLog.Tests --filter FullyQualifiedName~BloomLogBrowserFlowTests
 ```
 
-The Playwright scenario uses two isolated browser contexts and writes screenshots of the fictional demo dashboard and mobile garden to `docs/evidence/`. Keep that app pointed at a disposable test database. The current browser test covers registration, journal create/edit/delete, privacy transitions, member views and mobile overflow; antiforgery, stale-write and accessibility checks also need the additional regression cases listed in `docs/DEVELOPMENT_PHASES.md` before release.
+The Playwright scenario uses two isolated browser contexts and writes screenshots of the fictional dashboard and mobile garden to `docs/evidence/`. Keep the app pointed at a disposable test database. The verified flow covers registration, login/logout, journal create/edit/delete, ownership checks, privacy transitions, community/member views, category-to-plant changes, the interactive plant guide and mobile overflow. CSRF negative cases, browser-level stale database conflicts and the broader accessibility checks in `docs/DEVELOPMENT_PHASES.md` still need separate verification; see `docs/test-report.md` for actual results.
 
 ## Production configuration and deployment
 
