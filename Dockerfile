@@ -19,4 +19,5 @@ ENV ASPNETCORE_ENVIRONMENT=Production \
 EXPOSE 10000
 USER app
 COPY --from=build --chown=app:app /app/publish .
+COPY --from=build --chown=app:app /src/src/BloomLog.Web/certs/supabase-prod-ca-2021.crt /app/certs/supabase-prod-ca-2021.crt
 ENTRYPOINT ["sh", "-c", "exec dotnet BloomLog.Web.dll --urls http://0.0.0.0:${PORT:-10000}"]

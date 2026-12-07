@@ -17,7 +17,7 @@ services:
       - key: ASPNETCORE_HTTP_PORTS
         value: "10000"
       - key: AllowedHosts
-        value: bloomlog.onrender.com
+        value: bloomlog-tmuk.onrender.com
       - key: Registration__Enabled
         value: "false"
       - key: ConnectionStrings__DefaultConnection
