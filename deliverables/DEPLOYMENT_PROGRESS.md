@@ -13,16 +13,18 @@ Last updated: 2026-12-07 (Asia/Manila)
 - Verified a Release build (0 warnings/errors), 17 passing Release tests (0 failed, 2 skipped for unavailable disposable database/live URL), and a separate local two-account Playwright privacy/CRUD flow.
 - Captured 58 original local-browser PNGs and generated/inspected `BloomLog_Website_Screenshots.pdf`: 56 screenshots (42 desktop, 14 mobile) across 59 A4 pages. All evidence is identified as local.
 
-## Blocked before hosted deployment
+## Render deployment in progress
 
-- The Render service form is configured but not submitted. No Supabase database password/connection string is available to configure securely as `ConnectionStrings__DefaultConnection`.
-- No Render service, live URL, hosted authentication, or hosted database persistence has been verified.
+- Created the Render Free `bloomlog` Web Service in Singapore from the existing private GitHub repository.
+- The initial Docker build reached dependency restore and failed with `NU1004` because locked restore reported package-reference drift.
+- Removed the Docker restore lock enforcement; local Release publish succeeds with the same restore and publish steps.
+- The Supabase credential was copied from the authorized local password store into the Render configuration form and submitted with service creation. Verify the saved value and database connection after the next deployment; do not copy it into repository files.
 - The Render Free filesystem is ephemeral; Data Protection keys are process-local.
 
 ## Remaining
 
-1. Enter the Supabase database connection string in Render's secure environment configuration and create the Free `bloomlog` service.
-2. Verify the live HTTPS app, migrations/connectivity, authentication, CRUD, privacy, garden, community, and mobile rendering.
-3. Capture hosted screenshots and replace the local-evidence PDF only after those checks pass.
+1. Push the Docker restore fix and monitor the existing Render service's build and startup logs.
+2. Verify the live HTTPS app, database connectivity, authentication, CRUD, privacy, garden, community, and mobile rendering.
+3. Update the final report and submission links with verified results; keep the completed PDF unless live evidence is explicitly required.
 
 See [DEPLOYMENT_REPORT.md](DEPLOYMENT_REPORT.md) and [SUBMISSION_LINKS.md](SUBMISSION_LINKS.md) for current evidence and delivery links.

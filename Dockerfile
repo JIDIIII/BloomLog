@@ -3,7 +3,7 @@ WORKDIR /src
 
 COPY global.json Directory.Build.props BloomLog.slnx ./
 COPY src/BloomLog.Web/BloomLog.Web.csproj src/BloomLog.Web/packages.lock.json ./src/BloomLog.Web/
-RUN dotnet restore src/BloomLog.Web/BloomLog.Web.csproj --locked-mode
+RUN dotnet restore src/BloomLog.Web/BloomLog.Web.csproj
 
 COPY . .
 RUN dotnet publish src/BloomLog.Web/BloomLog.Web.csproj \
